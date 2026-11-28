@@ -3,7 +3,6 @@ import { SaleType } from "@pos/shared-types";
 import { api } from "../api/axios";
 import { notifications } from "@mantine/notifications";
 
-// ၁။ ခြင်းတောင်းထဲရှိ ကုန်ပစ္စည်းတစ်ခုချင်းစီ၏ Data Structure (Type Safety)
 export interface ICartItem {
   id: string;
   name: string;
@@ -15,7 +14,13 @@ export interface ICartItem {
   stockQuantity: number;
 }
 
-// ၂။ အရောင်းဘောက်ချာ (Sales Order) ၏ Data Structure
+export interface IBranchOption {
+  id: string;
+  name: string;
+  code: string;
+  address?: string;
+}
+
 export interface ISalesOrder {
   id: string;
   totalAmount: number;
@@ -34,7 +39,6 @@ export interface ISalesOrder {
   }[];
 }
 
-// ၃။ Admin Dashboard ၏ Active Views များ
 export type ActiveView =
   | "counter"
   | "inventory"
@@ -68,7 +72,16 @@ export interface ICustomer {
   points: number;
 }
 
-// ၄။ Zustand Store State နှင့် Actions များ သတ်မှတ်ခြင်း
+interface IProductFromApi {
+  id: string;
+  name: string;
+  barcode: string;
+  price: number;
+  saleType: SaleType;
+  unitOfMeasurement: string;
+  stockQuantity: number;
+}
+
 interface ICartState {
   cartItems: ICartItem[];
   isLeftNavOpen: boolean;
@@ -99,7 +112,7 @@ interface ICartState {
   isOnline: boolean;
   syncOfflineOrders: () => Promise<void>;
 
-  branches: { id: string; name: string; code: string; address?: string }[];
+  branches: IBranchOption[];
   currentBranchId: string;
   setCurrentBranchId: (branchId: string) => void;
   fetchBranches: () => Promise<void>;
@@ -109,17 +122,18 @@ interface ICartState {
   searchCustomerByPhone: (phone: string) => Promise<void>;
 }
 
-interface IProductFromApi {
-  id: string;
-  name: string;
-  barcode: string;
-  price: number;
-  saleType: SaleType;
-  unitOfMeasurement: string;
-  stockQuantity: number;
-}
+const getStoredUserId = (): string | undefined => {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = localStorage.getItem("user");
+    if (!raw) return undefined;
+    const parsed = JSON.parse(raw);
+    return parsed?.id;
+  } catch {
+    return undefined;
+  }
+};
 
-// ၅။ Zustand Store တည်ဆောက်ခြင်း
 export const useCartStore = create<ICartState>((set, get) => ({
   cartItems: [],
   isLeftNavOpen: true,
@@ -130,7 +144,6 @@ export const useCartStore = create<ICartState>((set, get) => ({
   lowStockItems: [],
   branches: [],
 
-  // 🌐 Network status နှင့် LocalStorage မှ offline queue ကို စတင်ဖတ်ရှုခြင်း
   isOnline: typeof window !== "undefined" ? navigator.onLine : true,
   offlineQueue:
     typeof window !== "undefined"
@@ -141,13 +154,11 @@ export const useCartStore = create<ICartState>((set, get) => ({
   toggleLeftNav: () =>
     set((state) => ({ isLeftNavOpen: !state.isLeftNavOpen })),
 
-  // 🛒 Barcode ဖြင့် ခြင်းတောင်းထဲသို့ ပစ္စည်းထည့်ခြင်း (Stock Validation ပါဝင်သည်)
   addItemByBarcode: async (barcode: string) => {
     const { data: foundProduct } = await api.get<IProductFromApi>(
       `/products/barcode/${encodeURIComponent(barcode)}`,
     );
 
-    // 🛡️ Stock Validation: ပစ္စည်းလက်ကျန် မရှိပါက (<= 0) ချက်ချင်း Error တက်စေခြင်း
     if (foundProduct.stockQuantity <= 0) {
       throw new Error(
         `ကုန်ပစ္စည်း "${foundProduct.name}" မှာ လက်ကျန် မရှိတော့ပါ`,
@@ -163,7 +174,6 @@ export const useCartStore = create<ICartState>((set, get) => ({
       const updatedCart = [...cartItems];
       const item = updatedCart[existingItemIndex];
 
-      // 🛡️ လက်ကျန်ပမာဏထက် ကျော်လွန်၍ အရေအတွက် တိုးမရအောင် ကာကွယ်ခြင်း
       if (item.quantity + 1 > foundProduct.stockQuantity) {
         throw new Error(
           `ကုန်ပစ္စည်း "${foundProduct.name}" ၏ လက်ကျန် (${foundProduct.stockQuantity}) ထက် ကျော်လွန်နေပါပြီ`,
@@ -173,6 +183,7 @@ export const useCartStore = create<ICartState>((set, get) => ({
       const newQuantity = item.quantity + 1;
       updatedCart[existingItemIndex] = {
         ...item,
+        stockQuantity: foundProduct.stockQuantity,
         quantity: newQuantity,
         total: newQuantity * item.price,
       };
@@ -192,12 +203,18 @@ export const useCartStore = create<ICartState>((set, get) => ({
     }
   },
 
-  // 💳 ငွေရှင်းခြင်း လုပ်ငန်းစဉ် (Offline-First နှင့် Idempotency Key ပါဝင်သည်)
   submitCheckout: async (cashReceived: number, paymentMethod: string) => {
     const state = get();
-    const currentCart = get().cartItems;
-    if (currentCart.length === 0)
+    const currentCart = state.cartItems;
+    if (currentCart.length === 0) {
       throw new Error("ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိပါ");
+    }
+
+    let branchId = state.currentBranchId;
+    if (!branchId || branchId === "default-branch-uuid") {
+      await state.fetchBranches();
+      branchId = get().currentBranchId;
+    }
 
     const totalAmount = currentCart.reduce((sum, item) => sum + item.total, 0);
     const changeGiven = cashReceived - totalAmount;
@@ -211,31 +228,23 @@ export const useCartStore = create<ICartState>((set, get) => ({
       cashReceived,
       changeGiven,
       paymentMethod,
-      branchId: get().currentBranchId,
-      cashierId: "9f074d0e-953e-4b40-9a3d-425886616238",
+      branchId,
+      cashierId: getStoredUserId(),
       customerId: state.selectedCustomer?.id || undefined,
       items: currentCart.map((item) => ({
         productId: item.id,
         quantity: item.quantity,
         unitPrice: item.price,
       })),
-      // 🛡️ Idempotency Key: လိုင်းမကောင်း၍ Request ထပ်သွားလျှင် Server တွင် Duplicated Orders များ မဖြစ်စေရန် Unique ID ထည့်ခြင်း
       idempotencyKey: crypto.randomUUID(),
     };
 
-    // 🌐 Offline Mode စစ်ဆေးခြင်း: လိုင်းမရှိပါက LocalStorage ထဲ ယာယီသိမ်းဆည်းမည်
     if (!navigator.onLine) {
-      const offlineQueue = [...get().offlineQueue, orderPayload];
+      const offlineQueue = [...state.offlineQueue, orderPayload];
       localStorage.setItem(
         "offline_orders_queue",
         JSON.stringify(offlineQueue),
       );
-      set({ offlineQueue });
-
-      // 🧹 အော်ဒါသိမ်းပြီးသည်နှင့် ခြင်းတောင်းအား အလိုအလျောက် ရှင်းလင်းခြင်း
-      //get().clearCart();
-
-      // 🧹 [ပြင်ဆင်ချက်] ခြင်းတောင်းနှင့် Selected Customer အား ရှင်းလင်းခြင်း
       set({ offlineQueue, cartItems: [], selectedCustomer: null });
 
       notifications.show({
@@ -249,12 +258,11 @@ export const useCartStore = create<ICartState>((set, get) => ({
 
     try {
       await api.post("/orders/checkout", orderPayload);
-      // 🧹 Online ဖြင့် အောင်မြင်ပါက ခြင်းတောင်း ရှင်းလင်းခြင်း
-      //get().clearCart();
-
-      // 🧹 [ပြင်ဆင်ချက်] Online ဖြင့် အောင်မြင်ပါက ခြင်းတောင်းနှင့် Selected Customer အား ရှင်းလင်းခြင်း၊ အရောင်းမှတ်တမ်း အသစ်ဆွဲယူခြင်း
       set({ cartItems: [], selectedCustomer: null });
-      await state.fetchSalesOrders();
+      await Promise.all([
+        state.fetchSalesOrders(),
+        state.fetchLowStockItems(),
+      ]);
     } catch (error: any) {
       const msg =
         error.response?.data?.message ||
@@ -263,25 +271,39 @@ export const useCartStore = create<ICartState>((set, get) => ({
     }
   },
 
-  // 🔄 အင်တာနက်လိုင်း ပြန်လာချိန်တွင် Offline Queue ရှိ အော်ဒါများကို Server သို့ Sync တင်ခြင်း
   syncOfflineOrders: async () => {
     const queue = get().offlineQueue;
     if (queue.length === 0 || !navigator.onLine) return;
 
-    try {
-      for (const order of queue) {
+    const remainingQueue: any[] = [];
+    let syncedCount = 0;
+
+    for (const order of queue) {
+      try {
         await api.post("/orders/checkout", order);
+        syncedCount += 1;
+      } catch (e) {
+        console.error("Sync failed for order", order.idempotencyKey, e);
+        remainingQueue.push(order);
       }
-      localStorage.removeItem("offline_orders_queue");
-      set({ offlineQueue: [] });
+    }
+
+    localStorage.setItem(
+      "offline_orders_queue",
+      JSON.stringify(remainingQueue),
+    );
+    set({ offlineQueue: remainingQueue });
+
+    if (syncedCount > 0) {
       notifications.show({
         title: "Offline Sync အောင်မြင်သည် 🟢",
-        message:
-          "လိုင်းပြတ်တောက်စဥ်က ရောင်းချခဲ့သော ဘောက်ချာများ Server သို့ Sync ပြီးပါပြီ",
+        message: `ဘောက်ချာ ${syncedCount} ခု Server သို့ Sync ပြီးပါပြီ`,
         color: "teal",
       });
-    } catch (e) {
-      console.error("Sync failed", e);
+      await Promise.all([
+        get().fetchSalesOrders(),
+        get().fetchLowStockItems(),
+      ]);
     }
   },
 
@@ -290,7 +312,13 @@ export const useCartStore = create<ICartState>((set, get) => ({
   fetchSalesOrders: async () => {
     set({ isSalesLoading: true });
     try {
-      const { data } = await api.get<ISalesOrder[]>("/orders");
+      const branchId = get().currentBranchId;
+      const { data } = await api.get<ISalesOrder[]>("/orders", {
+        params:
+          branchId && branchId !== "default-branch-uuid"
+            ? { branchId }
+            : undefined,
+      });
       set({ salesOrders: data });
     } catch (error) {
       notifications.show({
@@ -316,26 +344,41 @@ export const useCartStore = create<ICartState>((set, get) => ({
 
   fetchLowStockItems: async () => {
     try {
-      const { data } = await api.get<ILowStockProduct[]>("/products/low-stock");
+      const branchId = get().currentBranchId;
+      const { data } = await api.get<ILowStockProduct[]>("/products/low-stock", {
+        params:
+          branchId && branchId !== "default-branch-uuid"
+            ? { branchId }
+            : undefined,
+      });
       set({ lowStockItems: data });
     } catch (error) {
       console.error("Low Stock ဆွဲယူမှု ကျရှုံးပါသည်", error);
     }
   },
 
-  // 🗑️ ခြင်းတောင်းထဲမှ ပစ္စည်းတစ်ခုချင်း ဖျက်ထုတ်ခြင်း
   removeItem: (id: string) => {
     set((state) => ({
       cartItems: state.cartItems.filter((item) => item.id !== id),
     }));
   },
 
-  // 🔢 ခြင်းတောင်းထဲရှိ ပစ္စည်းအရေအတွက်ကို တိုး/လျှော့ ချိန်ညှိခြင်း
   updateQuantity: (id: string, quantity: number) => {
     if (quantity <= 0) {
       get().removeItem(id);
       return;
     }
+
+    const target = get().cartItems.find((item) => item.id === id);
+    if (target && quantity > target.stockQuantity) {
+      notifications.show({
+        title: "လက်ကျန် မလုံလောက်ပါ",
+        message: `"${target.name}" ၏ လက်ကျန်မှာ ${target.stockQuantity} သာ ရှိပါသည်`,
+        color: "orange",
+      });
+      return;
+    }
+
     set((state) => ({
       cartItems: state.cartItems.map((item) =>
         item.id === id
@@ -349,7 +392,6 @@ export const useCartStore = create<ICartState>((set, get) => ({
   setSelectedCustomer: (customer: ICustomer | null) =>
     set({ selectedCustomer: customer }),
 
-  // ဖုန်းနံပါတ်ဖြင့် ဖောက်သည်ရှာဖွေသည့် Function
   searchCustomerByPhone: async (phone: string) => {
     try {
       const { data } = await api.get<ICustomer>(
@@ -371,17 +413,15 @@ export const useCartStore = create<ICartState>((set, get) => ({
     }
   },
 
-  currentBranchId: "default-branch-uuid", // ပုံသေ သို့မဟုတ် ရွေးချယ်ထားသော ဆိုင်ခွဲ ID
+  currentBranchId: "default-branch-uuid",
   setCurrentBranchId: (branchId: string) => set({ currentBranchId: branchId }),
 
-  // 🏢 Branch များ ဆွဲယူရန် function
   fetchBranches: async () => {
     try {
       const { data } = await api.get("/branches");
       if (data && data.length > 0) {
         set({
-          branches: data, // 👈 ဆိုင်ခွဲစာရင်းများကို state ထဲသို့ သိမ်းဆည်းခြင်း
-          // လက်ရှိ currentBranchId မရှိသေးပါက (သို့မဟုတ် default ဖြစ်နေပါက) ပထမဆုံး Branch ရဲ့ UUID ကိုယူမည်
+          branches: data,
           currentBranchId:
             get().currentBranchId &&
             get().currentBranchId !== "default-branch-uuid"
@@ -395,11 +435,10 @@ export const useCartStore = create<ICartState>((set, get) => ({
   },
 }));
 
-// 🌐 Window Online/Offline Events များအား အလိုအလျောက် နားထောင်စောင့်ကြည့်ခြင်း
 if (typeof window !== "undefined") {
   window.addEventListener("online", () => {
-    useCartStore.getState().syncOfflineOrders();
     useCartStore.setState({ isOnline: true });
+    useCartStore.getState().syncOfflineOrders();
   });
   window.addEventListener("offline", () => {
     useCartStore.setState({ isOnline: false });

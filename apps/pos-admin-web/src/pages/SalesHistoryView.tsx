@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Table, Loader, Paper, Text, Group, Badge, Modal } from '@mantine/core';
 import { BarChart, DonutChart } from '@mantine/charts';
 import { IconReceipt2 } from '@tabler/icons-react';
-import { api } from '../api/axios';
+import { fetchSalesByBranch } from '../services/salesService';
 
 interface SalesHistoryViewProps {
   currentBranchId: string;
@@ -26,15 +26,27 @@ export const SalesHistoryView = ({
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
   const [detailOpened, setDetailOpened] = useState(false);
 
+
+  const isValidBranchId =
+    !!currentBranchId &&
+    currentBranchId !== 'undefined' &&
+    currentBranchId !== 'null';
+
   // 1. TanStack Query ဖြင့် Backend မှ ဆိုင်ခွဲအလိုက် အရောင်းမှတ်တမ်းများ ဆွဲထုတ်ခြင်း
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['salesHistory', currentBranchId],
-    queryFn: async () => {
-      const res = await api.get(`/sales/branch/${currentBranchId}`);
-      return res.data; // Expected: { summary: {...}, sales: [...] }
-    },
-    enabled: !!currentBranchId && currentBranchId !== 'undefined',
+    // queryFn: async () => {
+    //   const res = await api.get(`/sales/branch/${currentBranchId}`);
+    //   return res.data; // Expected: { summary: {...}, sales: [...] }
+    // },
+    queryFn: () => fetchSalesByBranch(currentBranchId),
+    enabled: isValidBranchId,
+    staleTime: 1000 * 60 * 5,
   });
+
+  if (!isValidBranchId) {
+    return <p>ဆိုင်ခွဲတစ်ခု ရွေးချယ်ပါ။</p>;
+  }
 
   if (isLoading) {
     return (
@@ -49,10 +61,16 @@ export const SalesHistoryView = ({
       <Paper p="xl" radius="md" className={`${activeTheme.panel} border ${activeTheme.border} text-center`}>
         <Text c="red" size="lg" fw={700}>အရောင်းမှတ်တမ်း ထုတ်ယူရာတွင် အမှားအယွင်း ရှိနေပါသည်ခင်ဗျာ။</Text>
         <Text c="dimmed" size="sm" mt="xs">Backend ဆာဗာ ချိတ်ဆက်မှုကို ပြန်လည်စစ်ဆေးပေးပါ။</Text>
+        <div>
+          <p>Error: {(error as Error).message}</p>
+          <button onClick={() => refetch()}>ထပ်ပြီး ကြိုးစားကြည့်ပါ</button>
+        </div>
       </Paper>
     );
   }
 
+  //const { summary, sales } = data ?? { summary: null, sales: [] };
+  //salesOrders အစား  sales ကိုသုံး
   const summary = data?.summary || { totalRevenue: 0, totalOrders: 0, averageOrderValue: 0 };
   const salesOrders = data?.sales || [];
 
@@ -135,45 +153,45 @@ export const SalesHistoryView = ({
           </Group>
         </div>
         <div className="min-w-0 overflow-x-auto">
-        <Table verticalSpacing="md" horizontalSpacing="lg" highlightOnHover className="w-full min-w-[900px]">
-          <Table.Thead className={`${activeTheme.bg}`}>
-            <Table.Tr>
-              <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">ဘောက်ချာနံပါတ်</Table.Th>
-              <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">နေ့ရက် / အချိန်</Table.Th>
-              <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">ငွေရှင်းစနစ်</Table.Th>
-              <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">ဝယ်သူပေးငွေ</Table.Th>
-              <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">ပြန်အမ်းငွေ</Table.Th>
-              <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">စုစုပေါင်း ကျသင့်ငွေ</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {salesOrders.length === 0 ? (
+          <Table verticalSpacing="md" horizontalSpacing="lg" highlightOnHover className="w-full min-w-[900px]">
+            <Table.Thead className={`${activeTheme.bg}`}>
               <Table.Tr>
-                <Table.Td colSpan={6} className="text-center text-gray-400 py-20 border-none">
-                  <Text size="lg">ဤဆိုင်ခွဲ၏ ဒေတာဘေ့စ်ထဲတွင် အရောင်းမှတ်တမ်းစာရင်း မရှိသေးပါဗျာ။</Text>
-                </Table.Td>
+                <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">ဘောက်ချာနံပါတ်</Table.Th>
+                <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">နေ့ရက် / အချိန်</Table.Th>
+                <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">ငွေရှင်းစနစ်</Table.Th>
+                <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">ဝယ်သူပေးငွေ</Table.Th>
+                <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">ပြန်အမ်းငွေ</Table.Th>
+                <Table.Th className="text-gray-400 font-semibold border-b border-gray-700">စုစုပေါင်း ကျသင့်ငွေ</Table.Th>
               </Table.Tr>
-            ) : (
-              salesOrders.map((order: any) => (
-                <Table.Tr
-                  key={order.id}
-                  className={`border-b ${activeTheme.border} cursor-pointer hover:bg-[#16171d]`}
-                  onClick={() => {
-                    setSelectedOrder(order);
-                    setDetailOpened(true);
-                  }}
-                >
-                  <Table.Td className="font-mono text-white font-bold">{order.invoiceNo || order.id.slice(0, 8)}</Table.Td>
-                  <Table.Td className="text-gray-300">{new Date(order.createdAt).toLocaleString('en-MM')}</Table.Td>
-                  <Table.Td><Badge variant="light" color="blue" size="md">{order.paymentMethod || 'CASH'}</Badge></Table.Td>
-                  <Table.Td className="font-mono text-gray-400">{Number(order.cashReceived || 0).toLocaleString()} MMK</Table.Td>
-                  <Table.Td className="font-mono text-gray-400">{Number(order.changeGiven || 0).toLocaleString()} MMK</Table.Td>
-                  <Table.Td className="font-semibold text-[#10b981] font-mono">{Number(order.totalAmount || 0).toLocaleString()} MMK</Table.Td>
+            </Table.Thead>
+            <Table.Tbody>
+              {salesOrders.length === 0 ? (
+                <Table.Tr>
+                  <Table.Td colSpan={6} className="text-center text-gray-400 py-20 border-none">
+                    <Text size="lg">ဤဆိုင်ခွဲ၏ ဒေတာဘေ့စ်ထဲတွင် အရောင်းမှတ်တမ်းစာရင်း မရှိသေးပါဗျာ။</Text>
+                  </Table.Td>
                 </Table.Tr>
-              ))
-            )}
-          </Table.Tbody>
-        </Table>
+              ) : (
+                salesOrders.map((order: any) => (
+                  <Table.Tr
+                    key={order.id}
+                    className={`border-b ${activeTheme.border} cursor-pointer hover:bg-[#16171d]`}
+                    onClick={() => {
+                      setSelectedOrder(order);
+                      setDetailOpened(true);
+                    }}
+                  >
+                    <Table.Td className="font-mono text-white font-bold">{order.invoiceNo || order.id.slice(0, 8)}</Table.Td>
+                    <Table.Td className="text-gray-300">{new Date(order.createdAt).toLocaleString('en-MM')}</Table.Td>
+                    <Table.Td><Badge variant="light" color="blue" size="md">{order.paymentMethod || 'CASH'}</Badge></Table.Td>
+                    <Table.Td className="font-mono text-gray-400">{Number(order.cashReceived || 0).toLocaleString()} MMK</Table.Td>
+                    <Table.Td className="font-mono text-gray-400">{Number(order.changeGiven || 0).toLocaleString()} MMK</Table.Td>
+                    <Table.Td className="font-semibold text-[#10b981] font-mono">{Number(order.totalAmount || 0).toLocaleString()} MMK</Table.Td>
+                  </Table.Tr>
+                ))
+              )}
+            </Table.Tbody>
+          </Table>
         </div>
       </Paper>
 
@@ -199,7 +217,7 @@ export const SalesHistoryView = ({
             <Text size="sm" className="break-words text-gray-300">ဘောက်ချာနံပါတ်: <span className="font-bold text-white font-mono">{selectedOrder.invoiceNo}</span></Text>
             <Text size="sm" className="text-gray-300">ရောင်းချချိန်: <span className="text-white">{new Date(selectedOrder.createdAt).toLocaleString()}</span></Text>
             <Text size="sm" className="text-gray-300">ငွေပေးချေမှု: <Badge color="blue">{selectedOrder.paymentMethod}</Badge></Text>
-            
+
             <div className="mt-2 border-t border-[#2e303a] pt-3">
               <Text size="sm" fw={700} className="mb-2 text-cyan-400">ဝယ်ယူခဲ့သော ပစ္စည်းများ:</Text>
               {selectedOrder.items && selectedOrder.items.length > 0 ? (

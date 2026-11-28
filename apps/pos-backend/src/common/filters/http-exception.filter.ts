@@ -30,9 +30,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
         : (exception as any)?.message || 'Internal server error';
 
     response.status(status).json({
+      success: false,
       statusCode: status,
       timestamp: new Date().toISOString(),
-      path: request.url,
+      // path: request.url,
       error: message,
     });
   }

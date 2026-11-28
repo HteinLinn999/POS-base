@@ -1,6 +1,5 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-
 @Injectable()
 export class ReportsService {
   constructor(private prisma: PrismaService) {}
@@ -18,12 +17,8 @@ export class ReportsService {
       where: { id: cashierId },
     });
 
-    console.log('Inside ReportsService  cashierExists :', cashierExists);
-
     if (!cashierExists) {
       const firstUser = await this.prisma.user.findFirst();
-
-      console.log('Inside ReportsService  firstUser:', firstUser);
 
       if (!firstUser) {
         throw new BadRequestException(
@@ -38,11 +33,9 @@ export class ReportsService {
       where: { id: branchId },
     });
 
-    console.log('Inside ReportsService  branchExists :', branchExists);
     if (!branchExists) {
       const firstBranch = await this.prisma.branch.findFirst();
 
-      console.log('Inside ReportsService  firstBranch:', firstBranch);
       if (!firstBranch) {
         throw new BadRequestException(
           'Database ထဲတွင် ဆိုင်ခွဲ (Branch) တစ်ခုမှ မရှိသေးပါ။ ကျေးဇူးပြု၍ Branch အရင်ဖန်တီးပါ။',

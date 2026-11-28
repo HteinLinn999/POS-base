@@ -1,5 +1,5 @@
 datasource db {
-  provider = "postgresql"  
+  provider = "postgresql"
 }
 
 generator client {
@@ -10,18 +10,25 @@ generator client {
 // ၁။ ဝန်ထမ်းများ (RBAC စနစ်)
 enum UserRole {
   ADMIN
+  MANAGER
   CASHIER
+  STOCK_KEEPER
 }
 
 model User {
-  id        String    @id @default(uuid())
-  username  String    @unique
-  password  String
-  role      UserRole  @default(CASHIER)
-  createdAt DateTime  @default(now())
+  id              String          @id @default(uuid())
+  username        String          @unique
+  email           String?         @unique
+  password        String?
+  role            UserRole        @default(CASHIER)
+  provider        String          @default("LOCAL") // LOCAL, GOOGLE, GITHUB, FACEBOOK
+  providerId      String? // Social app ကပေးသော unique ID
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
   orders          Order[]
-  shiftReports    ShiftReport[] 
+  shiftReports    ShiftReport[]
   sales           Sale[]
+  branchHistories BranchHistory[]
 }
 
 // ၂။ ကုန်ပစ္စည်း အမျိုးအစား
@@ -72,6 +79,8 @@ model StockHistory {
   id              String               @id @default(uuid())
   productId       String
   product         Product              @relation(fields: [productId], references: [id])
+  branchId        String?
+  branch          Branch?              @relation(fields: [branchId], references: [id])
   quantity        Int
   transactionType StockTransactionType
   reason          String? // ဥပမာ - "ဝယ်သူဝယ်ယူမှု" သို့မဟုတ် "အလှူ"
@@ -79,70 +88,113 @@ model StockHistory {
 }
 
 // ၆။ အရောင်းဘောက်ချာ (Invoices)
+// Order model ထဲတွင် ထည့်ရန်
 model Order {
-  id            String      @id @default(uuid())
-  invoiceNo     String      @unique
-  totalAmount   Float
-  cashReceived  Float
-  changeGiven   Float
-  paymentMethod String      // Cash, KPay, Wave
-  
-  cashierId     String
-  cashier       User        @relation(fields: [cashierId], references: [id])
-  
-  branchId      String
-  branch        Branch      @relation(fields: [branchId], references: [id])
+  id             String  @id @default(uuid())
+  invoiceNo      String  @unique
+  idempotencyKey String? @unique
+  totalAmount    Float
+  cashReceived   Float
+  changeGiven    Float
+  paymentMethod  String // Cash, KPay, Wave
 
-  customerId    String?
-  customer      Customer?   @relation(fields: [customerId], references: [id])
+  cashierId String
+  cashier   User   @relation(fields: [cashierId], references: [id], onDelete: Restrict)
 
-  orderItems    OrderItem[]
-  createdAt     DateTime    @default(now())
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id])
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+
+  orderItems OrderItem[]
+  createdAt  DateTime    @default(now())
+
+  @@index([branchId, createdAt])
 }
 
 // ၇။ ဘောက်ချာတစ်ခုချင်းစီ၏ အသေးစိတ် ပစ္စည်းစာရင်း
 model OrderItem {
-  id        String   @id @default(uuid())
+  id        String  @id @default(uuid())
   orderId   String
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId String
-  product   Product  @relation(fields: [productId], references: [id])
+  product   Product @relation(fields: [productId], references: [id])
   quantity  Float
-  unitPrice Float    // ထိုအချိန်က ရောင်းလိုက်သည့် ဈေးနှုန်း
+  unitPrice Float // ထိုအချိန်က ရောင်းလိုက်သည့် ဈေးနှုန်း
 }
 
 // ၈။ ဆိုင်ခွဲများ (Branches) Table
 model Branch {
-  id        String               @id @default(uuid())
-  name      String               @unique // ဥပမာ - "City Mart - Junction Square"
-  code      String               @unique // ဥပမာ - "BR-YGN-01"
-  address   String?
-  phone     String?  
+  id      String  @id @default(uuid())
+  name    String  @unique // ဥပမာ - "City Mart - Junction Square"
+  code    String  @unique // ဥပမာ - "BR-YGN-01"
+  address String?
+  phone   String?
 
-shiftReports    ShiftReport[]          
-  products  ProductBranchStock[] 
+  isActive Boolean @default(true)
 
+  shiftReports   ShiftReport[]
+  products       ProductBranchStock[]
+  orders         Order[]
+  sales          Sale[]
+  stockHistories StockHistory[]
+  histories      BranchHistory[]
 
-   
-  orders    Order[]
-  sales     Sale[]               
-  
-  createdAt DateTime             @default(now())
-  updatedAt DateTime             @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ၁၂။  BranchHistory Model (ဆိုင်ခွဲအလိုက် လုပ်ဆောင်မှုမှတ်တမ်း)
+enum BranchHistoryAction {
+  CREATE
+  UPDATE
+  DEACTIVATE
+  REACTIVATE
+}
+
+model BranchHistory {
+  id String @id @default(uuid())
+
+  // ဘယ် Branch ရဲ့ History လဲ
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  // ဘယ် User က ပြောင်းလဲခဲ့တာလဲ
+  changedById String?
+  changedBy   User?   @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  // ဘာလုပ်ခဲ့တာလဲ
+  action BranchHistoryAction
+
+  // အရင်အချက်အလက်
+  oldData Json?
+
+  // အသစ်ပြောင်းထားတဲ့အချက်အလက်
+  newData Json?
+
+  // ပြောင်းလဲရတဲ့အကြောင်းရင်း
+  reason String?
+
+  createdAt DateTime @default(now())
+
+  @@index([branchId, createdAt])
+  @@index([changedById])
+  @@map("branch_histories")
 }
 
 // ဖောက်သည်အသင်းဝင်များ (Customer Loyalty & CRM)
 model Customer {
-  id         String    @id @default(uuid())
+  id         String   @id @default(uuid())
   name       String
-  phone      String    @unique // ဖုန်းနံပါတ်ဖြင့် မန်ဘာရှာဖွေရန်
-  tier       String    @default("REGULAR") // REGULAR, SILVER, GOLD, PLATINUM
-  points     Float     @default(0)   // စုဆောင်းရရှိထားသော အမှတ်များ
-  totalSpent Float     @default(0)   // စုစုပေါင်း ဝယ်ယူခဲ့သည့်ပမာဏ
-  orders     Order[]   // ထိုဖောက်သည် ဝယ်ယူခဲ့သော ဘောက်ချာများ
+  phone      String   @unique // ဖုန်းနံပါတ်ဖြင့် မန်ဘာရှာဖွေရန်
+  tier       String   @default("REGULAR") // REGULAR, SILVER, GOLD, PLATINUM
+  points     Float    @default(0) // စုဆောင်းရရှိထားသော အမှတ်များ
+  totalSpent Float    @default(0) // စုစုပေါင်း ဝယ်ယူခဲ့သည့်ပမာဏ
+  orders     Order[] // ထိုဖောက်သည် ဝယ်ယူခဲ့သော ဘောက်ချာများ
   sales      Sale[]
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 // ၉။ ဆိုင်အလိုက် ကုန်ပစ္စည်းလက်ကျန် (Multi-Store Stock Tracking) Table
@@ -150,37 +202,37 @@ model ProductBranchStock {
   id        String  @id @default(uuid())
   productId String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  
-  branchId  String
-  branch    Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  
-  quantity  Float   @default(0) // ထိုဆိုင်ခွဲတွင် ရှိသော ကုန်ပစ္စည်းလက်ကျန် အရေအတွက်
+
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  quantity Float @default(0) // ထိုဆိုင်ခွဲတွင် ရှိသော ကုန်ပစ္စည်းလက်ကျန် အရေအတွက်
 
   @@unique([productId, branchId]) // ပစ္စည်းတစ်ခုသည် ဆိုင်ခွဲတစ်ခုချင်းစီတွင် တစ်ကြောင်းစီသာ ရှိရမည်
 }
 
 // ၁၀။ အရောင်းဘေလ် (Sale Analytics) Model
 model Sale {
-  id            String      @id @default(uuid())
-  invoiceNo     String      @unique // 👈 အရောင်းမှတ်တမ်းအတွက် ဘောက်ချာနံပါတ်
+  id            String @id @default(uuid())
+  invoiceNo     String @unique // 👈 အရောင်းမှတ်တမ်းအတွက် ဘောက်ချာနံပါတ်
   totalAmount   Float
   cashReceived  Float
   changeGiven   Float
-  paymentMethod String      @default("CASH")
-  
-  cashierId     String
-  cashier       User        @relation(fields: [cashierId], references: [id])
-  
-  branchId      String
-  branch        Branch      @relation(fields: [branchId], references: [id])
-  
-  customerId    String?
-  customer      Customer?   @relation(fields: [customerId], references: [id])
-  
-  saleItems     SaleItem[]  // ဘေလ်ထဲမှာပါတဲ့ ပစ္စည်းစာရင်း
-  
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  paymentMethod String @default("CASH")
+
+  cashierId String
+  cashier   User   @relation(fields: [cashierId], references: [id], onDelete: Restrict)
+
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id])
+
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+
+  saleItems SaleItem[] // ဘေလ်ထဲမှာပါတဲ့ ပစ္စည်းစာရင်း
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ၁၁။ ဘေလ်ထဲက ပစ္စည်းတစ်ခုချင်း (SaleItem) Model
@@ -199,16 +251,17 @@ model ShiftReport {
   id            String   @id @default(uuid())
   branchId      String
   cashierId     String
-  openingCash   Decimal  @db.Decimal(10, 2) @default(0)
-  expectedCash  Decimal  @db.Decimal(10, 2) @default(0)
-  actualCash    Decimal  @db.Decimal(10, 2) @default(0)
-  difference    Decimal  @db.Decimal(10, 2) @default(0) // ပိုငွေ (+) / လိုငွေ (-)
-  totalSales    Decimal  @db.Decimal(10, 2) @default(0)
-  cashSales     Decimal  @db.Decimal(10, 2) @default(0)
-  transferSales Decimal  @db.Decimal(10, 2) @default(0)
-  status        String   @default("CLOSED") 
+  openingCash   Decimal  @default(0) @db.Decimal(18, 2)
+  expectedCash  Decimal  @default(0) @db.Decimal(18, 2)
+  actualCash    Decimal  @default(0) @db.Decimal(18, 2)
+  difference    Decimal  @default(0) @db.Decimal(18, 2) // ပိုငွေ (+) / လိုငွေ (-)
+  totalSales    Decimal  @default(0) @db.Decimal(18, 2)
+  cashSales     Decimal  @default(0) @db.Decimal(18, 2)
+  transferSales Decimal  @default(0) @db.Decimal(18, 2)
+  status        String   @default("CLOSED")
   createdAt     DateTime @default(now())
 
-  branch        Branch   @relation(fields: [branchId], references: [id])
-  cashier       User     @relation(fields: [cashierId], references: [id])
-} 
+  branch  Branch @relation(fields: [branchId], references: [id])
+  cashier User   @relation(fields: [cashierId], references: [id], onDelete: Restrict)
+}
+

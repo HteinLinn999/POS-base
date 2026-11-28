@@ -12,6 +12,7 @@ import { ProductsModule } from './products/products.module.js';
 import { ProductBranchStockModule } from './product-branch-stock/product-branch-stock.module.js';
 import { SalesModule } from './sales/sales.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { AuthModule } from './auth/auth.module.js';
 
 @Module({
   imports: [
@@ -20,7 +21,8 @@ import { ReportsModule } from './reports/reports.module.js';
     ProductsModule,
     ProductBranchStockModule,
     SalesModule,
-    ReportsModule
+    ReportsModule,
+    AuthModule
   ],
   controllers: [AppController],
   providers: [

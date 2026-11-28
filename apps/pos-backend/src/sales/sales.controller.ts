@@ -1,16 +1,37 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Get,
   Param,
+  Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { SalesService } from './sales.service.js';
+import { CreateSaleDto } from './dto/create-sale.dto.js';
+
 
 @Controller('sales')
 export class SalesController {
   constructor(private readonly salesService: SalesService) {}
 
+  // ၁။ အရောင်းအသစ်ပြုလုပ်ခြင်းနှင့် စတော့ဖြတ်ခြင်း (Cashier သို့မဟုတ် Admin)
+  //useStore  ထဲမှာရေးပြီးပြီ
+  // @Post()
+  // async createSale(@Body() createSaleDto: CreateSaleDto, @Req() req: any) {
+  //   // JWT Token မှတစ်ဆင့် ရလာသည့် logged in user ၏ id နှင့် branchId ကို ယူသုံးခြင်း
+  //   const cashierId = req.user.id;
+  //   const branchId = req.user.branchId || createSaleDto.branchId; // DTO ထဲတွင် branchId ပါလျှင် သို့မဟုတ် user token မှ ယူရန်
+
+  //   return await this.salesService.createSale(
+  //     createSaleDto,
+  //     cashierId,
+  //     branchId,
+  //   );
+  // }
+
+  // ၂။ သတ်မှတ်ထားသော Branch တစ်ခု၏ အရောင်းစာရင်းများကို နေ့စွဲအလိုက် ရှာဖွေခြင်း
   @Get('/branch/:branchId')
   async getSalesByBranch(
     @Param('branchId') branchId: string,

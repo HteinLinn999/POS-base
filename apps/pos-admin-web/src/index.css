@@ -1,4 +1,5 @@
   @import "tailwindcss";
+  
 
   @layer base {
     button {
@@ -18,4 +19,26 @@
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #06b6d4;
+}
+
+/* ===== Light Mode (default) ===== */
+:root {
+  --accent: #0284c7;
+  --accent-bg: rgba(2, 132, 199, 0.1);
+  --accent-border: rgba(2, 132, 199, 0.4);
+  --border: #e2e8f0;
+  --text-h: #0f172a;
+  --social-bg: rgba(0, 0, 0, 0.04);
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* ===== Dark Mode ===== */
+.dark {
+  --accent: #00d8ff;
+  --accent-bg: rgba(0, 216, 255, 0.1);
+  --accent-border: rgba(0, 216, 255, 0.4);
+  --border: #2e303a;
+  --text-h: #f3f4f6;
+  --social-bg: rgba(255, 255, 255, 0.06);
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }

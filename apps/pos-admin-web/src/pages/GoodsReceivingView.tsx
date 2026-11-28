@@ -62,7 +62,7 @@ export const GoodsReceivingView = ({ currentBranchId }: GoodsReceivingViewProps)
   const { data: products = [], isLoading: productsLoading } = useQuery<ProductOption[]>({
     queryKey: ['products'],
     queryFn: async () => {
-      const response = await api.get('/products');
+      const response = await api.get<ProductOption[]>('/products');
       return response.data;
     },
   });

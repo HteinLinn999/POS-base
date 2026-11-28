@@ -15,7 +15,6 @@ export class ReportsController {
       actualCash: number;
     },
   ) {
-    console.log('inside the ReportController :', { body });
     return this.reportsService.closeShift(body);
   }
 }
