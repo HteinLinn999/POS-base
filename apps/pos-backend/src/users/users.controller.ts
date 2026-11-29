@@ -1,19 +1,26 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
 import { UsersService } from './users.service.js';
-import { UserRole } from '../generated/prisma/enums.js';
+
+import { AuthGuard } from '@nestjs/passport';
+import { RolesGuard } from '../common/guards/roles.guard.js';
+import { Roles } from '../auth/guards/roles.guard.js';
+import { UserRole } from '@pos/shared-types';
+import { CreateStaffDto } from './dto/create-staff.dto.js';
 
 @Controller('users')
+@UseGuards(AuthGuard('jwt'),RolesGuard)
+@Roles(UserRole.ADMIN,UserRole.MANAGER)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Get()
   async findAll() {
-    return this.usersService.findAll();
+    return this.usersService.findAllStaff();
   }
 
   @Post()
   async create(@Body() body: { username: string; password?: string; role: UserRole; email?: string }) {
-    return this.usersService.createStaff(body);
+    return this.usersService.createStaff(body as CreateStaffDto);
   }
 
   @Put(':id')

@@ -1,4 +1,6 @@
 export enum UserRole {
   ADMIN = 'ADMIN',
-  CASHIER = 'CASHIER'
+  MANAGER = 'MANAGER',
+  STOCK_KEEPER = 'STOCK_KEEPER',
+  CASHIER = 'CASHIER',
 }

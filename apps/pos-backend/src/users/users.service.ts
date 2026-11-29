@@ -1,55 +1,90 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import * as bcrypt from 'bcrypt';
-import { UserRole } from '../generated/prisma/enums.js';
+import { CreateStaffDto, UpdateStaffDto } from './dto/index.js';
 
+const SAFE_USER_SELECT = {
+  id: true,
+  email: true,
+  name: true,
+  role: true,
+  provider: true,
+  createdAt: true,
+  updatedAt: true,
+};
 @Injectable()
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll() {
+  async findAllStaff() {
     return this.prisma.user.findMany({
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        role: true,
-        provider: true,
-        createdAt: true,
-      },
+      select: SAFE_USER_SELECT,
+      orderBy: { createdAt: 'desc' },
     });
   }
 
-  async createStaff(data: { username: string; password?: string; role: UserRole; email?: string }) {
-    const hashedPassword = data.password ? await bcrypt.hash(data.password, 10) : null;
+  async createStaff(dto: CreateStaffDto) {
+    const normalizedEmail = dto.email.trim().toLowerCase();
+    const existing = await this.prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    if (existing) {
+      throw new ConflictException(
+        'ဤ Email ဖြင့် အကောင့်ရှိပြီးသား ဖြစ်နေပါသည်။',
+      );
+    }
+
+    const hashedPassword = dto.password
+      ? await bcrypt.hash(dto.password, 10)
+      : null;
+
+    const fallbackUsername = normalizedEmail.split('@')[0];
+    const resolvedUsername = dto.username?.trim() || fallbackUsername;
+    
     return this.prisma.user.create({
       data: {
-        username: data.username,
-        password: hashedPassword  as string ,
-        role: data.role,
-        email: data.email,
+        email: normalizedEmail,
+        username: resolvedUsername,
+        role: dto.role,
         provider: 'LOCAL',
+        password: hashedPassword,
       },
+      select: SAFE_USER_SELECT,
     });
   }
 
-  async updateStaff(id: string, data: { username?: string; role?: UserRole }) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) throw new NotFoundException('ဝန်ထမ်း မတွေ့ရှိပါ');
+  async updateStaff(id: string, dto: UpdateStaffDto) {
+    const existing = await this.prisma.user.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('ဝန်ထမ်း အချက်အလက် မတွေ့ရှိပါ။');
+    }
+
+    const data: Record<string, unknown> = {};
+    if (dto.name !== undefined) data.name = dto.name.trim() || null;
+    if (dto.role !== undefined) data.role = dto.role;
+    if (dto.password) {
+      data.password = await bcrypt.hash(dto.password, 10);
+    }
 
     return this.prisma.user.update({
       where: { id },
-      data: {
-        username: data.username,
-        role: data.role,
-      },
+      data,
+      select: SAFE_USER_SELECT,
     });
   }
 
   async removeStaff(id: string) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) throw new NotFoundException('ဝန်ထမ်း မတွေ့ရှိပါ');
+    const existing = await this.prisma.user.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException('ဝန်ထမ်း အချက်အလက် မတွေ့ရှိပါ။');
+    }
 
-    return this.prisma.user.delete({ where: { id } });
+    await this.prisma.user.delete({ where: { id } });
+    return { deleted: true, id };
   }
 }
