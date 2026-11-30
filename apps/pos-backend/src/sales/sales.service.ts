@@ -7,6 +7,7 @@ import { Prisma } from '../generated/prisma/client.js';
 export class SalesService {
   constructor(private readonly prisma: PrismaService) {}
 
+  //အောက်က ကောင်တွေက မလိုအပ်တော့လို့ ဖျက်လိုက်ပီ ,  OrderService မှာ ရေးပြီးသားပါ
   // 🛡️ Atomic Transaction & Stock Check (သင့် Schema ၏ ProductBranchStock နှင့် quantity အတိုင်း)
   // async createSale(
   //   createSaleDto: CreateSaleDto,
@@ -136,28 +137,35 @@ export class SalesService {
     startDate?: string,
     endDate?: string,
   ) {
-    const createdAtFilter: { gte?: Date; lte?: Date } = {};
+    const where: Prisma.SaleWhereInput = { branchId };
+    //const createdAtFilter: { gte?: Date; lte?: Date } = {};
+
+    const createdAtFilter: Prisma.DateTimeFilter = {};
 
     if (startDate) {
       const start = new Date(startDate);
       if (!Number.isNaN(start.getTime())) {
-        start.setHours(0, 0, 0, 0);
-        createdAtFilter.gte = start;
+        throw new BadRequestException('startDate format မမှန်ကန်ပါ။');
       }
+      start.setHours(0, 0, 0, 0);
+      createdAtFilter.gte = start;
     }
 
     if (endDate) {
       const end = new Date(endDate);
-      if (!Number.isNaN(end.getTime())) {
-        end.setHours(23, 59, 59, 999);
-        createdAtFilter.lte = end;
+      if (Number.isNaN(end.getTime())) {
+        throw new BadRequestException('endDate format မမှန်ကန်ပါ။');
       }
+      end.setHours(23, 59, 59, 999);
+      createdAtFilter.lte = end;
     }
 
-    return this.prisma.sale.findMany({
-      where: {
-        branchId,
-      },
+    if (createdAtFilter.gte || createdAtFilter.lte) {
+      where.createdAt = createdAtFilter;
+    }
+
+    const sales = await this.prisma.sale.findMany({
+      where,
       include: {
         saleItems: {
           include: {
@@ -165,12 +173,34 @@ export class SalesService {
           },
         },
         customer: true,
-        cashier: true,
+        cashier: {
+          select: {
+            id: true,
+            username: true,
+            role: true,
+          },
+        },
         branch: true,
       },
       orderBy: {
         createdAt: 'desc',
       },
     });
+
+    const totalRevenue = sales.reduce(
+      (sum, sale) => sum + Number(sale.totalAmount || 0),
+      0,
+    );
+    const totalOrders = sales.length;
+    const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+
+    return {
+      summary: {
+        totalRevenue,
+        totalOrders,
+        averageOrderValue,
+      },
+      sales,
+    };
   }
 }

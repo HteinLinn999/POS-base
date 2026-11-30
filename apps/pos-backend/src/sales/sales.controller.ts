@@ -7,12 +7,18 @@ import {
   Post,
   Query,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import { SalesService } from './sales.service.js';
-import { CreateSaleDto } from './dto/create-sale.dto.js';
+import { AuthGuard } from '@nestjs/passport';
+import { RolesGuard } from '../common/guards/roles.guard.js';
 
+import { Roles } from '../common/decorators/roles.decorator.js'; 
+import { UserRole } from '@pos/shared-types';
+//import { CreateSaleDto } from './dto/create-sale.dto.js';
 
 @Controller('sales')
+@UseGuards(AuthGuard('jwt'), RolesGuard)
 export class SalesController {
   constructor(private readonly salesService: SalesService) {}
 
@@ -33,6 +39,7 @@ export class SalesController {
 
   // ၂။ သတ်မှတ်ထားသော Branch တစ်ခု၏ အရောင်းစာရင်းများကို နေ့စွဲအလိုက် ရှာဖွေခြင်း
   @Get('/branch/:branchId')
+  @Roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.CASHIER)
   async getSalesByBranch(
     @Param('branchId') branchId: string,
     @Query('startDate') startDate?: string,
