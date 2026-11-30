@@ -55,6 +55,7 @@ import { ZReportView } from './pages/ZReportView';
 import { useThemeStore } from './store/useThemeStore';
 import { ThemeSwitcher } from './components/ThemeSwitcher';
 import { getApiErrorMessage } from './services/api.types';
+import { StaffManagementView } from './pages/StaffManagementView';
 
 interface AuthUser {
   id: string;
@@ -1383,51 +1384,52 @@ export default function App() {
             </Table>
           </Paper>
         ) : activeView === 'staff' ? (
-          <Paper
-            p="xl"
-            radius="md"
-            className={`min-h-0 min-w-0 flex-1 overflow-auto ${activeTheme.panel} border ${activeTheme.border}`}
-          >
-            <div className="mb-6">
-              <Text size="xl" fw={800} className="text-white">
-                STAFF MANAGEMENT (ဝန်ထမ်းစီမံခန့်ခွဲမှုစနစ်)
-              </Text>
-              <Text size="xs" className="mt-1 text-gray-400">
-                ကောင်တာဝန်ထမ်းများနှင့် မန်နေဂျာများ၏ တာဝန်ကျချိန်နှင့်
-                အခြေအနေများကို စစ်ဆေးရန်
-              </Text>
-            </div>
-            <Table verticalSpacing="md" horizontalSpacing="lg" className="min-w-[720px]">
-              <Table.Thead className={activeTheme.bg}>
-                <Table.Tr>
-                  <Table.Th className="text-gray-400">
-                    အကောင့်အမည် (Username)
-                  </Table.Th>
-                  <Table.Th className="text-gray-400">ရာထူး (Role)</Table.Th>
-                  <Table.Th className="text-gray-400">တာဝန်ကျချိန် (Shift)</Table.Th>
-                  <Table.Th className="text-gray-400">အခြေအနေ (Status)</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                <Table.Tr className={`border-b ${activeTheme.border}`}>
-                  <Table.Td className="font-bold text-white">
-                    {user.username || 'cashier_01'}
-                  </Table.Td>
-                  <Table.Td>
-                    <Badge color="blue">{user.role || 'CASHIER'}</Badge>
-                  </Table.Td>
-                  <Table.Td className="text-gray-300">
-                    MORNING SHIFT (08:00 - 16:00)
-                  </Table.Td>
-                  <Table.Td>
-                    <Badge color="teal" variant="dot">
-                      Online Active
-                    </Badge>
-                  </Table.Td>
-                </Table.Tr>
-              </Table.Tbody>
-            </Table>
-          </Paper>
+          // <Paper
+          //   p="xl"
+          //   radius="md"
+          //   className={`min-h-0 min-w-0 flex-1 overflow-auto ${activeTheme.panel} border ${activeTheme.border}`}
+          // >
+          //   <div className="mb-6">
+          //     <Text size="xl" fw={800} className="text-white">
+          //       STAFF MANAGEMENT (ဝန်ထမ်းစီမံခန့်ခွဲမှုစနစ်)
+          //     </Text>
+          //     <Text size="xs" className="mt-1 text-gray-400">
+          //       ကောင်တာဝန်ထမ်းများနှင့် မန်နေဂျာများ၏ တာဝန်ကျချိန်နှင့်
+          //       အခြေအနေများကို စစ်ဆေးရန်
+          //     </Text>
+          //   </div>
+          //   <Table verticalSpacing="md" horizontalSpacing="lg" className="min-w-[720px]">
+          //     <Table.Thead className={activeTheme.bg}>
+          //       <Table.Tr>
+          //         <Table.Th className="text-gray-400">
+          //           အကောင့်အမည် (Username)
+          //         </Table.Th>
+          //         <Table.Th className="text-gray-400">ရာထူး (Role)</Table.Th>
+          //         <Table.Th className="text-gray-400">တာဝန်ကျချိန် (Shift)</Table.Th>
+          //         <Table.Th className="text-gray-400">အခြေအနေ (Status)</Table.Th>
+          //       </Table.Tr>
+          //     </Table.Thead>
+          //     <Table.Tbody>
+          //       <Table.Tr className={`border-b ${activeTheme.border}`}>
+          //         <Table.Td className="font-bold text-white">
+          //           {user.username || 'cashier_01'}
+          //         </Table.Td>
+          //         <Table.Td>
+          //           <Badge color="blue">{user.role || 'CASHIER'}</Badge>
+          //         </Table.Td>
+          //         <Table.Td className="text-gray-300">
+          //           MORNING SHIFT (08:00 - 16:00)
+          //         </Table.Td>
+          //         <Table.Td>
+          //           <Badge color="teal" variant="dot">
+          //             Online Active
+          //           </Badge>
+          //         </Table.Td>
+          //       </Table.Tr>
+          //     </Table.Tbody>
+          //   </Table>
+          // </Paper>
+          <StaffManagementView />
         ) : activeView === 'z-report' ? (
           <ZReportView
             currentBranchId={currentBranchId}
