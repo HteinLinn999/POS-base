@@ -23,11 +23,16 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
-    const user = request?.user;
+    // const request = context.switchToHttp().getRequest();
+    // const user = request?.user;
+    const { user } = context.switchToHttp().getRequest();
 
     if (!user) {
       throw new UnauthorizedException('Login လုပ်ရန် လိုအပ်ပါတယ်');
+    }
+
+    if (user.role === UserRole.SUPER_ADMIN) {
+      return true;
     }
 
     if (!requiredRoles.includes(user.role)) {
@@ -36,6 +41,7 @@ export class RolesGuard implements CanActivate {
       );
     }
 
-    return true;
+    //return true;
+    return requiredRoles.includes(user.role);
   }
 }

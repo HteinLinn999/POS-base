@@ -9,10 +9,11 @@ generator client {
 
 // ၁။ ဝန်ထမ်းများ (RBAC စနစ်)
 enum UserRole {
+  SUPER_ADMIN
   ADMIN
   MANAGER
-  CASHIER
   STOCK_KEEPER
+  CASHIER
 }
 
 model User {
