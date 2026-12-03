@@ -1,35 +1,66 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, UseGuards } from '@nestjs/common';
-import { UsersService } from './users.service.js';
+  import {
+    Body,
+    Controller,
+    Delete,
+    Get,
+    Param,
+    Post,
+    Put,
+    Req,
+    UseGuards,
+    UsePipes,
+    ValidationPipe,
+  } from '@nestjs/common';
+  import { AuthGuard } from '@nestjs/passport';
+  import { UserRole } from '@pos/shared-types';
+  import { Roles } from '../common/decorators/roles.decorator.js';
+  import { RolesGuard } from '../common/guards/roles.guard.js';
+  import { CreateStaffDto, UpdateStaffDto } from './dto/index.js';
+  import { StaffService } from './staff.service.js';
 
-import { AuthGuard } from '@nestjs/passport';
-import { RolesGuard } from '../common/guards/roles.guard.js';
-import { Roles } from '../auth/guards/roles.guard.js';
-import { UserRole } from '@pos/shared-types';
-import { CreateStaffDto } from './dto/create-staff.dto.js';
-
-@Controller('users')
-@UseGuards(AuthGuard('jwt'),RolesGuard)
-@Roles(UserRole.ADMIN,UserRole.MANAGER)
-export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
-
-  @Get()
-  async findAll() {
-    return this.usersService.findAllStaff();
+  interface RequestWithUser {
+    user?: {
+      id?: string;
+      sub?: string;
+    };
   }
 
-  @Post()
-  async create(@Body() body: { username: string; password?: string; role: UserRole; email?: string }) {
-    return this.usersService.createStaff(body as CreateStaffDto);
-  }
+  @Controller('users')
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MANAGER)
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  export class UsersController {
+    constructor(private readonly staffService: StaffService) {}
 
-  @Put(':id')
-  async update(@Param('id') id: string, @Body() body: { username?: string; role?: UserRole }) {
-    return this.usersService.updateStaff(id, body);
-  }
+    @Get()
+    findAll() {
+      return this.staffService.findAllStaff();
+    }
 
-  @Delete(':id')
-  async remove(@Param('id') id: string) {
-    return this.usersService.removeStaff(id);
+    @Get(':id')
+    findOne(@Param('id') id: string) {
+      return this.staffService.findStaffById(id);
+    }
+
+    @Post()
+    create(@Body() body: CreateStaffDto) {
+      return this.staffService.createStaff(body);
+    }
+
+    @Put(':id')
+    update(@Param('id') id: string, @Body() body: UpdateStaffDto) {
+      return this.staffService.updateStaff(id, body);
+    }
+
+    @Delete(':id')
+    remove(@Param('id') id: string, @Req() req: RequestWithUser) {
+      const currentUserId = req.user?.id ?? req.user?.sub;
+      return this.staffService.removeStaff(id, currentUserId);
+    }
   }
-}
