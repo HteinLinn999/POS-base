@@ -22,6 +22,7 @@ model User {
   email           String?         @unique
   password        String?
   role            UserRole        @default(CASHIER)
+  isActive        Boolean         @default(true)
   provider        String          @default("LOCAL") // LOCAL, GOOGLE, GITHUB, FACEBOOK
   providerId      String? // Social app ကပေးသော unique ID
   createdAt       DateTime        @default(now())

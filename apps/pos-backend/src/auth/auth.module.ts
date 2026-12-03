@@ -9,9 +9,11 @@ import { PassportModule } from '@nestjs/passport';
 import { GoogleStrategy } from './google.strategy.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { GithubStrategy } from './github.strategy.js';
+import { UsersModule } from '../users/users.module.js';
 
 @Module({
   imports: [
+    UsersModule,
     PassportModule,
     PrismaModule,
     ConfigModule,
