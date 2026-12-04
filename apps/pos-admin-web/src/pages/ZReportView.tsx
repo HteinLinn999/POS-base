@@ -17,41 +17,81 @@ export const ZReportView = ({ currentBranchId, currentCashierId }: ZReportProps)
   const [reportData, setReportData] = useState<any>(null);
 
   // 🔹 API မခေါ်ခင်မှာတောင် Input တွေနဲ့ Real-time တွက်ချက်ပြရန်
-  const expectedCash = openingCash + (reportData ? Number(reportData.totalSales) : 0);
-  const liveDifference = actualCash - expectedCash;
+  // Shift ပိတ်ပြီးနောက် Backend မှ ပြန်ပေးသော expectedCash/difference ရှိပါက ဦးစားပေးသုံးမည်
+  //const expectedCash = openingCash + (reportData ? Number(reportData.totalSales) : 0);
+
+  const expectedCash = reportData
+    ? Number(reportData.expectedCash)
+    : openingCash;
+  const displayDifference = reportData
+    ? Number(reportData.difference)
+    : actualCash - expectedCash;
+
+  //const liveDifference = actualCash - expectedCash;
 
   const componentRef = useRef<HTMLDivElement>(null);
+
   const handlePrint = useReactToPrint({
     contentRef: componentRef,
     documentTitle: `Z-Report-${currentBranchId}`,
   });
 
   const closeShiftMutation = useMutation({
-    mutationFn: async (payload: any) => {
+    mutationFn: async (payload: {
+      branchId: string;
+      cashierId: string;
+      openingCash: number;
+      actualCash: number;
+    }) => {
       const res = await api.post('/reports/close-shift', payload);
-      return res.data; // Backend က ပို့လိုက်သော response JSON (`{ success, message, data }`) ကို ယူခြင်း
+      // TransformInterceptor ရှိနေနိုင်သဖြင့် nested data ကိုပါ စစ်ဆေးယူသည်
+      const body = res.data;
+
+      // Backend က ပို့လိုက်သော response JSON (`{ success, message, data }`) ကို ယူခြင်း
+      return body?.data?.id ? body.data : body?.data ?? body;
+
     },
-    onSuccess: (res: any) => {
-      // 💡 ဤနေရာတွင် res သည် Backend က Return ပို့လိုက်သော object ဖြစ်သည် (ဥပမာ - res.data မဟုတ်တော့ပါ)
-      const reportInfo = res.data; 
+    //onSuccess: (res: any) => {
+    // 💡 ဤနေရာတွင် res သည် Backend က Return ပို့လိုက်သော object ဖြစ်သည် (ဥပမာ - res.data မဟုတ်တော့ပါ)
+    //const reportInfo = res.data;
+    //setReportData(reportInfo);
+
+    onSuccess: (reportInfo: any) => {
       setReportData(reportInfo);
-      
-      const diff = reportInfo.difference;
+
+      //const diff = reportInfo.difference;
+      const diff = Number(reportInfo?.difference ?? 0);
+      // notifications.show({
+      //   title: 'Shift ပိတ်ခြင်း အောင်မြင်ပါသည် 🟢',
+      //   message: `ကွာဟချက် (Difference): ${diff} ကျပ်`,
+      //   color: Number(diff) < 0 ? 'red' : 'teal',
+      // });
       notifications.show({
         title: 'Shift ပိတ်ခြင်း အောင်မြင်ပါသည် 🟢',
-        message: `ကွာဟချက် (Difference): ${diff} ကျပ်`,
-        color: Number(diff) < 0 ? 'red' : 'teal',
+        message: `ကွာဟချက် (Difference): ${diff.toLocaleString()} ကျပ်`,
+        color: diff < 0 ? 'red' : 'teal',
       });
     },
     onError: (err: any) => {
+      const rawMsg =
+        err?.response?.data?.error?.message ||
+        err?.response?.data?.message ||
+        err?.message ||
+        'မအောင်မြင်ပါ';
+
+      // notifications.show({
+      //   title: 'အမှားအယွင်းရှိပါသည် ❌',
+      //   message: err?.response?.data?.message || err?.message || 'မအောင်မြင်ပါ',
+      //   color: 'red',
+      // });
       notifications.show({
         title: 'အမှားအယွင်းရှိပါသည် ❌',
-        message: err?.response?.data?.message || err?.message || 'မအောင်မြင်ပါ',
+        message: Array.isArray(rawMsg) ? rawMsg.join(', ') : String(rawMsg),
         color: 'red',
       });
     },
   });
-  
+
   const handleCloseShift = () => {
     closeShiftMutation.mutate({
       branchId: currentBranchId,
@@ -125,8 +165,8 @@ export const ZReportView = ({ currentBranchId, currentCashierId }: ZReportProps)
             <Divider my="xs" />
             <div className="flex justify-between font-bold">
               <span>ကွာဟချက် (Difference):</span>
-              <span className={liveDifference < 0 ? 'text-red-600' : 'text-green-600'}>
-                {liveDifference.toLocaleString()} ကျပ်
+              <span className={displayDifference < 0 ? 'text-red-600' : 'text-green-600'}>
+                {displayDifference.toLocaleString()} ကျပ်
               </span>
             </div>
             <div className="text-center text-xs text-gray-500 mt-4">--- ကျေးဇူးတင်ပါတယ် ---</div>

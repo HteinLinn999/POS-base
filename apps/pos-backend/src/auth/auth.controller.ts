@@ -105,23 +105,37 @@ export class AuthController {
     return this.authService.register(dto);
   }
 
-
   @Public()
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
 
+  @Public()
   @Get('google')
   @UseGuards(AuthGuard('google'))
   googleAuth() {
     // Passport redirects to Google consent screen
   }
 
+  @Public()
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   async googleAuthCallback(@Req() req: any, @Res() res: Response) {
-    const authResult = await this.authService.validateSocialUser(req.user);
+    const socialUser = req.user ?? {};
+    const fallbackUsername =
+      socialUser.username ||
+      socialUser.name ||
+      (typeof socialUser.email === 'string'
+        ? socialUser.email.split('@')[0]
+        : 'google_user');
+
+    const authResult = await this.authService.validateSocialUser({
+      email: socialUser.email,
+      username: fallbackUsername,
+      providerId: socialUser.providerId,
+      provider: socialUser.provider || 'GOOGLE',
+    });
     const frontendUrl =
       this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173';
 

@@ -22,6 +22,7 @@
     user?: {
       id?: string;
       sub?: string;
+      role?: UserRole;
     };
   }
 
@@ -49,18 +50,18 @@
     }
 
     @Post()
-    create(@Body() body: CreateStaffDto) {
-      return this.staffService.createStaff(body);
+    create(@Body() body: CreateStaffDto ,@Req() req:RequestWithUser) {
+      return this.staffService.createStaff(body,req.user?.role);
     }
 
     @Put(':id')
-    update(@Param('id') id: string, @Body() body: UpdateStaffDto) {
-      return this.staffService.updateStaff(id, body);
+    update(@Param('id') id: string, @Body() body: UpdateStaffDto,@Req() req: RequestWithUser,) {
+      return this.staffService.updateStaff(id, body,req.user?.role);
     }
 
     @Delete(':id')
     remove(@Param('id') id: string, @Req() req: RequestWithUser) {
       const currentUserId = req.user?.id ?? req.user?.sub;
-      return this.staffService.removeStaff(id, currentUserId);
+      return this.staffService.removeStaff(id, currentUserId,req.user?.role);
     }
   }

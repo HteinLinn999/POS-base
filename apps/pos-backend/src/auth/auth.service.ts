@@ -104,34 +104,29 @@ export class AuthService {
     };
   }
 
-  async login(loginDto: LoginDto) {
-    console.log('logindto :',{loginDto})
+ async login(loginDto: LoginDto) {
     const rawLoginDto = loginDto as LoginDto & {
       email?: string;
       identifier?: string;
     };
-    const normalizedIdentifier = (
+    const rawIdentifier = (
       rawLoginDto.username ??
       rawLoginDto.email ??
       rawLoginDto.identifier ??
       ''
-    )
-      .trim()
-      .toLowerCase();
+    ).trim();
 
-    if (!normalizedIdentifier || !loginDto.password) {
+    if (!rawIdentifier || !loginDto.password) {
       throw new UnauthorizedException(
         'အကောင့်အမည် သို့မဟုတ် လျှို့ဝှက်နံပါတ် မှားယွင်းနေပါသည်။',
       );
     }
 
-    let user = await this.usersService.findByUsername(normalizedIdentifier);
-    console.log('user :',{user})
-    if (!user && normalizedIdentifier.includes('@')) {
-      user = await this.usersService.findByEmail(normalizedIdentifier);
-    }
+    let user = await this.usersService.findByUsername(rawIdentifier);
 
-    console.log({ user });
+    if (!user && rawIdentifier.includes('@')) {
+      user = await this.usersService.findByEmail(rawIdentifier.toLowerCase());
+    }
 
     if (!user || !user.password) {
       throw new UnauthorizedException(

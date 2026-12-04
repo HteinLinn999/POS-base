@@ -24,14 +24,27 @@ export class UsersService {
     });
   }
 
-  findByUsername(username: string) {
-    const user= this.prisma.user.findUnique({
-      where: { username: username.trim().toLowerCase() },
+  async findByUsername(username: string) {
+    const trimmed = username.trim();
+    if (!trimmed) return null;
+
+    // အရင်ဆုံး exact match ရှာမယ်၊ မတွေ့ရင် case-insensitive ရှာမယ်
+    const exactUser = await this.prisma.user.findFirst({
+      where: { username: trimmed },
       select: USER_AUTH_SELECT,
     });
 
-    console.log('user in  findByUsername :',{user})
-    return user;
+    if (exactUser) return exactUser;
+
+    return this.prisma.user.findFirst({
+      where: {
+        username: {
+          equals: trimmed,
+          mode: 'insensitive',
+        },
+      },
+      select: USER_AUTH_SELECT,
+    });
   }
 
   findById(id: string) {
