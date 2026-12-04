@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsNotEmpty,
@@ -30,4 +31,8 @@ export class CreateStaffDto {
   })
   @IsNotEmpty({ message: 'Role ရွေးချယ်ရန် လိုအပ်ပါသည်။' })
   role: UserRole;
+
+  @IsOptional()
+  @IsBoolean({ message: 'isActive သည် boolean ဖြစ်ရပါမည်။' })
+  isActive?: boolean;
 }

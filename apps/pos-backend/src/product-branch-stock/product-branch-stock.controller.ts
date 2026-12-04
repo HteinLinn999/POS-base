@@ -7,6 +7,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ProductBranchStockService } from './product-branch-stock.service.js';
+import { AdjustStockDto, StockAdjustmentType } from './dto/stock-operations.dto.js';
 
 @Controller('branch-stocks')
 export class ProductBranchStockController {
@@ -58,11 +59,14 @@ export class ProductBranchStockController {
       branchId: string;
       productId: string;
       quantity: number;
-      transactionType: 'ADJUSTMENT' | 'STOCK_OUT';
+      //transactionType: 'ADJUSTMENT' | 'STOCK_OUT';
+      transactionType: StockAdjustmentType;
       reason: string;
     },
   ) {
-    return this.stockService.adjustStock(body);
+    const dto: AdjustStockDto = body;
+    return this.stockService.adjustStock(dto);
+    // return this.stockService.adjustStock(body);
   }
 
   @Post('bulk-stock-in')

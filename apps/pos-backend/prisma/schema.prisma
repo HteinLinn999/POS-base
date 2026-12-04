@@ -87,6 +87,9 @@ model StockHistory {
   transactionType StockTransactionType
   reason          String? // ဥပမာ - "ဝယ်သူဝယ်ယူမှု" သို့မဟုတ် "အလှူ"
   createdAt       DateTime             @default(now())
+
+  @@index([branchId, createdAt])
+  @@index([productId, createdAt])
 }
 
 // ၆။ အရောင်းဘောက်ချာ (Invoices)

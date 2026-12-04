@@ -25,10 +25,13 @@ export class UsersService {
   }
 
   findByUsername(username: string) {
-    return this.prisma.user.findUnique({
-      where: { username: username.trim().toLocaleLowerCase() },
+    const user= this.prisma.user.findUnique({
+      where: { username: username.trim().toLowerCase() },
       select: USER_AUTH_SELECT,
     });
+
+    console.log('user in  findByUsername :',{user})
+    return user;
   }
 
   findById(id: string) {

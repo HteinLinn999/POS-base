@@ -1,6 +1,14 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+interface JwtPayload {
+  sub: string;
+  username?: string;
+  role?: string;
+}
 
 const jwtSecret = process.env.JWT_SECRET;
 if (!jwtSecret) {
@@ -11,16 +19,54 @@ if (!jwtSecret) {
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
-  constructor() {
+  constructor(
+    configService: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {
+    const secret =
+      configService.get<string>('JWT_SECRET') || process.env.JWT_SECRET;
+    if (!secret) {
+      throw new Error(
+        'FATAL ERROR: JWT_SECRET environment variable is not defined.',
+      );
+    }
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: process.env.JWT_SECRET || 'YOUR_SUPER_SECRET_KEY', // 👈 သင့်ရဲ့ .env ထဲက secret နဲ့ တူရပါမယ်
+      secretOrKey: secret, // 👈 သင့်ရဲ့ .env ထဲက secret နဲ့ တူရပါမယ်
     });
   }
 
-  async validate(payload: any) {
-    // ဤနေရာတွင် token ထဲမှ data များကို ယူ၍ request.user သို့ ပေးပို့သည်
-    return { id: payload.sub, username: payload.username, role: payload.role };
+  async validate(payload: JwtPayload) {
+    if (!payload?.sub) {
+      throw new UnauthorizedException('Token အချက်အလက် မပြည့်စုံပါ။');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: {
+        id: true,
+        username: true,
+        role: true,
+        isActive: true,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('အကောင့် မရှိတော့ပါ။');
+    }
+
+    if (user.isActive === false) {
+      throw new UnauthorizedException(
+        'ဤအကောင့်ကို ယာယီပိတ်ထားပါသည်။ စီမံခန့်ခွဲသူကို ဆက်သွယ်ပါ။',
+      );
+    }
+
+    return {
+      id: user.id,
+      username: user.username,
+      role: user.role,
+      isActive: user.isActive,
+    };
   }
 }

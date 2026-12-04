@@ -1,10 +1,12 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { UserRole } from '@pos/shared-types';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateStaffDto, UpdateStaffDto } from './dto/index.js';
 import { UsersService } from './users.service.js';
@@ -46,7 +48,14 @@ export class StaffService {
     return safeStaff;
   }
 
-  async createStaff(dto: CreateStaffDto) {
+  async createStaff(dto: CreateStaffDto, actorRole?: UserRole) {
+    if (
+      dto.role === UserRole.SUPER_ADMIN &&
+      actorRole !== UserRole.SUPER_ADMIN
+    ) {
+      throw new ForbiddenException('SUPER_ADMIN အကောင့် ဖန်တီးခွင့် မရှိပါ။');
+    }
+
     const normalizedEmail = dto.email.trim().toLowerCase();
     const resolvedUsername = (
       dto.username?.trim().toLowerCase() || normalizedEmail.split('@')[0]
@@ -84,13 +93,14 @@ export class StaffService {
         role: dto.role,
         provider: 'LOCAL',
         password: hashedPassword,
-        isActive: true,
+        //   isActive: true,
+        isActive: dto.isActive ?? true,
       },
       select: SAFE_STAFF_SELECT,
     });
   }
 
-  async updateStaff(id: string, dto: UpdateStaffDto) {
+  async updateStaff(id: string, dto: UpdateStaffDto , actorRole?: UserRole) {
     const existing = await this.usersService.findById(id);
     if (!existing) {
       throw new NotFoundException('ဝန်ထမ်း အချက်အလက် မတွေ့ရှိပါ။');
@@ -155,7 +165,7 @@ export class StaffService {
     });
   }
 
-  async removeStaff(id: string, currentUserId?: string) {
+  async removeStaff(id: string, currentUserId?: string , actorRole?: UserRole) {
     if (currentUserId && currentUserId === id) {
       throw new BadRequestException('မိမိအကောင့်ကို ကိုယ်တိုင် ဖျက်၍ မရပါ။');
     }
@@ -163,6 +173,12 @@ export class StaffService {
     const existing = await this.usersService.findById(id);
     if (!existing) {
       throw new NotFoundException('ဝန်ထမ်း အချက်အလက် မတွေ့ရှိပါ။');
+    }
+
+    if (existing.role === UserRole.SUPER_ADMIN && actorRole !== UserRole.SUPER_ADMIN) {
+      throw new ForbiddenException(
+        'SUPER_ADMIN အကောင့်ကို ဖျက်ခွင့် မရှိပါ။',
+      );
     }
 
     await this.prisma.user.delete({ where: { id } });
