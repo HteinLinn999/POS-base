@@ -3,7 +3,6 @@ import * as bcrypt from 'bcrypt';
 
 import { PrismaClient, SaleType } from '../src/generated/prisma/client.js';
 import { PrismaPg } from '@prisma/adapter-pg';
-
 import { UserRole } from '@pos/shared-types';
 
 const connectionString = process.env.DATABASE_URL;
@@ -15,15 +14,19 @@ const adapter = new PrismaPg({ connectionString });
 const prisma = new PrismaClient({ adapter });
 
 const DEFAULT_BRANCH_ID = 'default-branch-id';
-const DEFAULT_CASHIER_ID = '9f074d0e-953e-4b40-9a3d-425886616238';
+const DEFAULT_SUPER_ADMIN_ID = '7f074d0e-953e-4b40-9a3d-425886616237';
 const DEFAULT_ADMIN_ID = '8f074d0e-953e-4b40-9a3d-425886616239';
+const DEFAULT_CASHIER_ID = '9f074d0e-953e-4b40-9a3d-425886616238';
 
 async function main() {
   const saltRounds = 10;
-  const cashierPasswordHash = await bcrypt.hash('password123', saltRounds);
-  const adminPasswordHash = await bcrypt.hash('admin123', saltRounds);
+  const [superAdminPasswordHash, adminPasswordHash, cashierPasswordHash] =
+    await Promise.all([
+      bcrypt.hash('superadmin123', saltRounds),
+      bcrypt.hash('admin123', saltRounds),
+      bcrypt.hash('password123', saltRounds),
+    ]);
 
-  // 1. Default Branch (HQ-001)
   const mainBranch = await prisma.branch.upsert({
     where: { code: 'HQ-001' },
     update: {
@@ -42,23 +45,22 @@ async function main() {
     },
   });
 
-  // ═══════════════════════════════════════════════════════════
-  // Step 0: တရားဝင် ဝန်ထမ်း Cashier အား အရင်ဆောက်ပေးခြင်း ⭐ (Foreign Key အောင်မြင်စေရန်)
-  // ═══════════════════════════════════════════════════════════
-  // 2. Staff Users (Hashed Passwords)
   await prisma.user.upsert({
-    where: { username: 'cashier_01' },
+    where: { username: 'super_admin' },
     update: {
-      password: cashierPasswordHash,
-      role: UserRole.CASHIER,
+      password: superAdminPasswordHash,
+      email: 'superadmin@citymart.local',
+      role: UserRole.SUPER_ADMIN,
+      isActive: true,
     },
     create: {
-      id: DEFAULT_CASHIER_ID,
-      username: 'cashier_01',
-      email: 'cashier01@citymart.local',
-      password: cashierPasswordHash,
-      role: UserRole.CASHIER,
+      id: DEFAULT_SUPER_ADMIN_ID,
+      username: 'super_admin',
+      email: 'superadmin@citymart.local',
+      password: superAdminPasswordHash,
+      role: UserRole.SUPER_ADMIN,
       provider: 'LOCAL',
+      isActive: true,
     },
   });
 
@@ -66,7 +68,9 @@ async function main() {
     where: { username: 'admin_01' },
     update: {
       password: adminPasswordHash,
+      email: 'admin01@citymart.local',
       role: UserRole.ADMIN,
+      isActive: true,
     },
     create: {
       id: DEFAULT_ADMIN_ID,
@@ -75,14 +79,29 @@ async function main() {
       password: adminPasswordHash,
       role: UserRole.ADMIN,
       provider: 'LOCAL',
+      isActive: true,
     },
   });
 
-  // 3. Categories
-  // ═══════════════════════════════════════════════════════════
-  // Step 1: Category များ အရင် ဖန်တီး
-  // (Product က categoryId ကို မဖြစ်မနေ လိုအပ်တာကြောင့်)
-  // ═══════════════════════════════════════════════════════════
+  await prisma.user.upsert({
+    where: { username: 'cashier_01' },
+    update: {
+      password: cashierPasswordHash,
+      email: 'cashier01@citymart.local',
+      role: UserRole.CASHIER,
+      isActive: true,
+    },
+    create: {
+      id: DEFAULT_CASHIER_ID,
+      username: 'cashier_01',
+      email: 'cashier01@citymart.local',
+      password: cashierPasswordHash,
+      role: UserRole.CASHIER,
+      provider: 'LOCAL',
+      isActive: true,
+    },
+  });
+
   const [beverageCategory, meatCategory, snackCategory] = await Promise.all([
     prisma.category.upsert({
       where: { name: 'အချိုရည်' },
@@ -101,11 +120,6 @@ async function main() {
     }),
   ]);
 
-  // ═══════════════════════════════════════════════════════════
-  // Step 2: Products — Required field အားလုံး ထည့်
-  // ═══════════════════════════════════════════════════════════
-
-  // 4. Products
   const productsSeed = [
     {
       name: 'Coca-Cola 330ml',
@@ -175,7 +189,6 @@ async function main() {
       create: item,
     });
 
-    // 5. Sync ProductBranchStock for Main Branch
     await prisma.productBranchStock.upsert({
       where: {
         productId_branchId: {
@@ -192,7 +205,6 @@ async function main() {
     });
   }
 
-  // 6. Sample Loyalty Customer
   await prisma.customer.upsert({
     where: { phone: '09912345678' },
     update: {},
@@ -205,15 +217,12 @@ async function main() {
     },
   });
 
-  console.log('✅ Seed completed successfully.');
-
-  console.log(`   📦 Categories: 3`);
-  console.log(`   🛒 Products: 4`);
+  console.log('Seed completed successfully.');
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Seed error:', e);
+    console.error('Seed error:', e);
     process.exit(1);
   })
   .finally(async () => {

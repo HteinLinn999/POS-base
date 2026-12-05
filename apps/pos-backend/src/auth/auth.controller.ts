@@ -136,6 +136,7 @@ export class AuthController {
       providerId: socialUser.providerId,
       provider: socialUser.provider || 'GOOGLE',
     });
+    
     const frontendUrl =
       this.configService.get<string>('FRONTEND_URL') || 'http://localhost:5173';
 

@@ -40,7 +40,7 @@ export class SalesService {
     const sales = await this.prisma.sale.findMany({
       where,
       include: {
-        items: {
+        saleItems: {
           include: {
             product: {
               select: { id: true, name: true, sku: true, barcode: true },
@@ -48,7 +48,7 @@ export class SalesService {
           },
         },
         cashier: {
-          select: { id: true, name: true, email: true },
+          select: { id: true, username: true, email: true },
         },
         customer: {
           select: { id: true, name: true, phone: true },

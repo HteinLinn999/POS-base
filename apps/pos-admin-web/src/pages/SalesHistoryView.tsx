@@ -100,7 +100,7 @@ export const SalesHistoryView = ({
         </Paper>
       </div>
 
-      {/* 🌟 Analytics Charts Section */}
+      {/* Analytics Charts Section */}
       {salesOrders.length > 0 && (
         <div className="grid min-w-0 shrink-0 grid-cols-1 gap-4 xl:grid-cols-3">
           <Paper p="md" radius="md" className={`min-w-0 overflow-hidden ${activeTheme.panel} border ${activeTheme.border} sm:p-4 xl:col-span-2`}>
@@ -144,7 +144,7 @@ export const SalesHistoryView = ({
         </div>
       )}
 
-      {/* 🌟 Sales Table Section */}
+      {/* Sales Table Section */}
       <Paper className={`min-w-0 shrink-0 overflow-hidden ${activeTheme.panel} border ${activeTheme.border} rounded-lg`} radius="md">
         <div className="border-b border-[#2e303a] p-3 sm:p-4">
           <Group gap="sm">
@@ -195,7 +195,7 @@ export const SalesHistoryView = ({
         </div>
       </Paper>
 
-      {/* Invoice Detail Modal (Extra Feature added for better UX) */}
+      {/* Invoice Detail Modal */}
       <Modal
         opened={detailOpened}
         onClose={() => setDetailOpened(false)}
@@ -216,15 +216,21 @@ export const SalesHistoryView = ({
           <div className="flex min-w-0 flex-col gap-3">
             <Text size="sm" className="break-words text-gray-300">ဘောက်ချာနံပါတ်: <span className="font-bold text-white font-mono">{selectedOrder.invoiceNo}</span></Text>
             <Text size="sm" className="text-gray-300">ရောင်းချချိန်: <span className="text-white">{new Date(selectedOrder.createdAt).toLocaleString()}</span></Text>
+            {selectedOrder.cashier?.username && (
+              <Text size="sm" className="text-gray-300">ငွေကိုင်: <span className="text-white font-mono">{selectedOrder.cashier.username}</span></Text>
+            )}
             <Text size="sm" className="text-gray-300">ငွေပေးချေမှု: <Badge color="blue">{selectedOrder.paymentMethod}</Badge></Text>
 
             <div className="mt-2 border-t border-[#2e303a] pt-3">
               <Text size="sm" fw={700} className="mb-2 text-cyan-400">ဝယ်ယူခဲ့သော ပစ္စည်းများ:</Text>
-              {selectedOrder.items && selectedOrder.items.length > 0 ? (
-                selectedOrder.items.map((item: any, idx: number) => (
-                  <Group key={idx} justify="between" wrap="nowrap" className="min-w-0 gap-2 py-1 border-b border-[#2e303a]/50 text-xs">
+              {/* ✅ ပြင်ပြီး: selectedOrder.saleItems နှင့် item.unitPrice ကို သုံးထားသည် */}
+              {selectedOrder.saleItems && selectedOrder.saleItems.length > 0 ? (
+                selectedOrder.saleItems.map((item: any, idx: number) => (
+                  <Group key={item.id ?? idx} justify="between" wrap="nowrap" className="min-w-0 gap-2 py-1 border-b border-[#2e303a]/50 text-xs">
                     <Text className="text-white">{item.product?.name || 'Product'} (x{item.quantity})</Text>
-                    <Text className="font-mono text-teal-400">{(item.price * item.quantity).toLocaleString()} MMK</Text>
+                    <Text className="font-mono text-teal-400">
+                      {(Number(item.unitPrice ?? 0) * Number(item.quantity ?? 0)).toLocaleString()} MMK
+                    </Text>
                   </Group>
                 ))
               ) : (
