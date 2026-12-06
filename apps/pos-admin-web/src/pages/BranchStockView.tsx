@@ -20,7 +20,7 @@ import {
   IconArrowsExchange,
 } from '@tabler/icons-react';
 import { fetchStocksByBranch } from '../services/stockService';
-import { api } from '../api/axios';
+import { api } from '@/api/axios';
 import axios from 'axios';
 
 interface BranchStockViewProps {

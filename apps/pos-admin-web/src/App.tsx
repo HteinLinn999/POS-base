@@ -32,6 +32,7 @@ import {
   IconTruckDelivery,
   IconReportMoney,
   IconLogout,
+  IconPackages,
 } from '@tabler/icons-react';
 import { SaleType, UserRole } from '@pos/shared-types';
 import {
@@ -91,16 +92,19 @@ interface IReceiptSnapshot {
   changeGiven: number;
 }
 
+type NavGroupKey = 'POS & SALES' | 'INVENTORY' | 'ADMINISTRATION';
+
 interface INavMenuConfig {
   id: ActiveView;
   label: string;
+  group: NavGroupKey;
   icon: React.ReactNode;
   roles: UserRole[];
 }
 
-const SIDEBAR_DEFAULT_WIDTH = 240;
+const SIDEBAR_DEFAULT_WIDTH = 248;
 const SIDEBAR_MIN_WIDTH = 72;
-const SIDEBAR_MAX_WIDTH = 320;
+const SIDEBAR_MAX_WIDTH = 340;
 const SIDEBAR_LABEL_THRESHOLD = 220;
 const COUNTER_DEFAULT_WIDTH = 400;
 const COUNTER_MIN_WIDTH = 320;
@@ -121,10 +125,24 @@ const BRANCH_SCOPED_VIEWS: ActiveView[] = [
   'z-report',
 ];
 
+const MENU_GROUPS: NavGroupKey[] = [
+  'POS & SALES',
+  'INVENTORY',
+  'ADMINISTRATION',
+];
+
+const MENU_GROUP_LABELS: Record<NavGroupKey, string> = {
+  'POS & SALES': 'အရောင်းပိုင်း (POS)',
+  INVENTORY: 'ကုန်ပစ္စည်း (Inventory)',
+  ADMINISTRATION: 'စီမံခန့်ခွဲမှု (Admin)',
+};
+
 const NAV_MENUS: INavMenuConfig[] = [
+  // 1. POS & Sales (နေ့စဉ် အရောင်းပိုင်း)
   {
     id: 'counter',
     label: 'အရောင်းကောင်တာ',
+    group: 'POS & SALES',
     icon: <IconShoppingCart size={20} />,
     roles: [
       UserRole.SUPER_ADMIN,
@@ -134,58 +152,9 @@ const NAV_MENUS: INavMenuConfig[] = [
     ],
   },
   {
-    id: 'inventory',
-    label: 'ပစ္စည်းအဝင်/အထွက်',
-    icon: <IconBox size={20} />,
-    roles: [
-      UserRole.SUPER_ADMIN,
-      UserRole.ADMIN,
-      UserRole.MANAGER,
-      UserRole.STOCK_KEEPER,
-    ],
-  },
-  {
-    id: 'branch-stocks',
-    label: 'ဆိုင်ခွဲအလိုက် လက်ကျန်',
-    icon: <IconBuildingStore size={20} />,
-    roles: [
-      UserRole.SUPER_ADMIN,
-      UserRole.ADMIN,
-      UserRole.MANAGER,
-      UserRole.STOCK_KEEPER,
-    ],
-  },
-  {
-    id: 'stock-adjustment',
-    label: 'စာရင်းညှိနှိုင်းခြင်းနှင့် မှတ်တမ်း',
-    icon: <IconAdjustments size={20} />,
-    roles: [
-      UserRole.SUPER_ADMIN,
-      UserRole.ADMIN,
-      UserRole.MANAGER,
-      UserRole.STOCK_KEEPER,
-    ],
-  },
-  {
-    id: 'goods-receiving',
-    label: 'ကုန်ပစ္စည်းအဝင် (PO/Receiving)',
-    icon: <IconTruckDelivery size={20} />,
-    roles: [
-      UserRole.SUPER_ADMIN,
-      UserRole.ADMIN,
-      UserRole.MANAGER,
-      UserRole.STOCK_KEEPER,
-    ],
-  },
-  {
-    id: 'branch-settings',
-    label: 'ဆိုင်ခွဲများ စီမံရန်',
-    icon: <IconBuildingStore size={20} />,
-    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN],
-  },
-  {
     id: 'history',
     label: 'အရောင်းမှတ်တမ်း',
+    group: 'POS & SALES',
     icon: <IconHistory size={20} />,
     roles: [
       UserRole.SUPER_ADMIN,
@@ -196,7 +165,8 @@ const NAV_MENUS: INavMenuConfig[] = [
   },
   {
     id: 'z-report',
-    label: 'နေ့ချုပ်နှင့် Shift ပိတ်ခြင်း (Z-Report)',
+    label: 'နေ့ချုပ်နှင့် Shift ပိတ်ခြင်း',
+    group: 'POS & SALES',
     icon: <IconReportMoney size={20} />,
     roles: [
       UserRole.SUPER_ADMIN,
@@ -208,6 +178,7 @@ const NAV_MENUS: INavMenuConfig[] = [
   {
     id: 'crm',
     label: 'ဖောက်သည်အသင်းဝင် (CRM)',
+    group: 'POS & SALES',
     icon: <IconUsers size={20} />,
     roles: [
       UserRole.SUPER_ADMIN,
@@ -216,17 +187,78 @@ const NAV_MENUS: INavMenuConfig[] = [
       UserRole.CASHIER,
     ],
   },
+
+  // 2. Inventory (ကုန်ပစ္စည်းနှင့် လက်ကျန်ပိုင်း)
+  {
+    id: 'branch-stocks',
+    label: 'ဆိုင်ခွဲအလိုက် လက်ကျန်',
+    group: 'INVENTORY',
+    icon: <IconPackages size={20} />,
+    roles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.ADMIN,
+      UserRole.MANAGER,
+      UserRole.STOCK_KEEPER,
+    ],
+  },
+  {
+    id: 'inventory',
+    label: 'ကုန်ပစ္စည်းအသစ် ထည့်ရန်',
+    group: 'INVENTORY',
+    icon: <IconBox size={20} />,
+    roles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.ADMIN,
+      UserRole.MANAGER,
+      UserRole.STOCK_KEEPER,
+    ],
+  },
+  {
+    id: 'goods-receiving',
+    label: 'ကုန်ပစ္စည်းအဝင် (PO)',
+    group: 'INVENTORY',
+    icon: <IconTruckDelivery size={20} />,
+    roles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.ADMIN,
+      UserRole.MANAGER,
+      UserRole.STOCK_KEEPER,
+    ],
+  },
+  {
+    id: 'stock-adjustment',
+    label: 'စာရင်းညှိနှိုင်းခြင်း',
+    group: 'INVENTORY',
+    icon: <IconAdjustments size={20} />,
+    roles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.ADMIN,
+      UserRole.MANAGER,
+      UserRole.STOCK_KEEPER,
+    ],
+  },
+
+  // 3. Administration (စီမံခန့်ခွဲမှု အပိုင်း)
+  {
+    id: 'branch-settings',
+    label: 'ဆိုင်ခွဲများ စီမံရန်',
+    group: 'ADMINISTRATION',
+    icon: <IconBuildingStore size={20} />,
+    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN],
+  },
   {
     id: 'staff',
     label: 'ဝန်ထမ်းစီမံရန်',
+    group: 'ADMINISTRATION',
     icon: <IconUser size={20} />,
     roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN],
   },
   {
     id: 'settings',
     label: 'ဆိုင်ဆက်တင်များ',
+    group: 'ADMINISTRATION',
     icon: <IconSettings size={20} />,
-    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN],
+    roles: [UserRole.SUPER_ADMIN],
   },
 ];
 
@@ -261,8 +293,13 @@ export default function App() {
         backgroundColor: activeTheme.inputBg,
         color: isDark ? '#ffffff' : '#0f172a',
         border: `1px solid ${isDark ? '#2e303a' : '#e2e8f0'}`,
+        lineHeight: 1.65,
       },
-      label: { color: isDark ? '#9ca3af' : '#374151' },
+      label: {
+        color: isDark ? '#9ca3af' : '#374151',
+        lineHeight: 1.7,
+        marginBottom: 4,
+      },
     }),
     [activeTheme.inputBg, isDark],
   );
@@ -716,7 +753,11 @@ export default function App() {
             >
               <Group gap="xs">
                 <IconShoppingCart size={20} className="text-cyan-400" />
-                <Text fw={700} size="md" className={activeTheme.textPrimary}>
+                <Text
+                  fw={700}
+                  size="md"
+                  className={`leading-[1.7] ${activeTheme.textPrimary}`}
+                >
                   အရောင်းခြင်းတောင်း ({cartItems.length} မျိုး)
                 </Text>
               </Group>
@@ -725,7 +766,7 @@ export default function App() {
                   size="sm"
                   color="red"
                   variant="light"
-                  className="h-10 touch-manipulation active:scale-95"
+                  className="h-10 touch-manipulation leading-[1.6] active:scale-95"
                   onClick={handleClearCartWithNotice}
                 >
                   အားလုံးဖျက်မည်
@@ -739,10 +780,10 @@ export default function App() {
                   className={`flex h-full min-h-[220px] flex-col items-center justify-center gap-3 py-12 text-center ${activeTheme.textSecondary}`}
                 >
                   <IconShoppingCart size={52} className="animate-pulse" />
-                  <Text size="lg" fw={600}>
+                  <Text size="lg" fw={600} className="leading-[1.75]">
                     ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိသေးပါ
                   </Text>
-                  <Text size="sm">
+                  <Text size="sm" className="leading-[1.75]">
                     Barcode စကန်ဖတ်ပါ သို့မဟုတ် ဘားကုဒ်နံပါတ် ရိုက်ထည့်ပါ
                   </Text>
                 </div>
@@ -768,7 +809,7 @@ export default function App() {
                               <Text
                                 fw={700}
                                 size="md"
-                                className={`truncate ${activeTheme.textPrimary}`}
+                                className={`leading-[1.7] ${activeTheme.textPrimary}`}
                               >
                                 {item.name}
                               </Text>
@@ -776,6 +817,9 @@ export default function App() {
                                 color={isLowStock ? 'red' : 'gray'}
                                 variant={isLowStock ? 'filled' : 'light'}
                                 size="sm"
+                                styles={{
+                                  label: { lineHeight: 1.65, overflow: 'visible' },
+                                }}
                               >
                                 လက်ကျန်: {item.stockQuantity} {unitLabel}
                               </Badge>
@@ -955,13 +999,13 @@ export default function App() {
       <nav
         id="primary-sidebar"
         aria-label="Primary navigation"
-        className={`${activeTheme.panel} fixed inset-y-0 left-0 z-50 flex h-full w-[min(85vw,280px)] shrink-0 flex-col justify-between overflow-hidden border-r ${activeTheme.border} px-4 py-6 transform transition-transform duration-300 ease-in-out print:hidden lg:relative lg:inset-auto lg:z-auto lg:visible lg:translate-x-0 lg:w-[var(--sidebar-width)] ${
+        className={`${activeTheme.panel} fixed inset-y-0 left-0 z-50 flex h-full w-[min(85vw,300px)] shrink-0 flex-col justify-between overflow-hidden border-r ${activeTheme.border} px-3.5 py-5 transform transition-transform duration-300 ease-in-out print:hidden lg:relative lg:inset-auto lg:z-auto lg:visible lg:translate-x-0 lg:w-[var(--sidebar-width)] ${
           isMobileNavOpen
             ? 'visible translate-x-0'
             : '-translate-x-full invisible lg:visible'
-        } ${isSidebarExpanded ? 'lg:px-4' : 'lg:px-2'}`}
+        } ${isSidebarExpanded ? 'lg:px-3.5' : 'lg:px-2'}`}
       >
-        <div className="flex h-full min-h-0 w-full flex-1 flex-col gap-6">
+        <div className="flex h-full min-h-0 w-full flex-1 flex-col gap-4">
           <div
             className={`flex w-full shrink-0 items-center overflow-hidden px-2 ${
               showLabels ? 'justify-start gap-3' : 'justify-center lg:gap-0'
@@ -981,60 +1025,81 @@ export default function App() {
           </div>
 
           <div
-            className={`flex min-h-0 min-w-0 w-full flex-1 flex-col gap-1 overflow-x-auto overflow-y-auto overscroll-y-contain pr-1 ${
-              !showLabels ? 'lg:items-center lg:overflow-x-hidden' : ''
+            className={`flex min-h-0 min-w-0 w-full flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-y-contain pr-1 ${
+              !showLabels ? 'lg:items-center' : ''
             }`}
           >
-            <div
-              className={`flex flex-col gap-1.5 ${
-                showLabels ? 'w-max min-w-full' : 'w-full min-w-0'
-              }`}
-            >
-              {visibleMenus.map((menu) => {
-                const isActive = activeView === menu.id;
-                return (
-                  <Button
-                    key={menu.id}
-                    type="button"
-                    aria-label={menu.label}
-                    title={!showLabels ? menu.label : undefined}
-                    variant={isActive ? 'filled' : 'subtle'}
-                    color={isActive ? activeTheme.badgeColor : 'gray'}
-                    className={`h-12 shrink-0 touch-manipulation active:scale-[0.98] ${
-                      showLabels ? 'w-max min-w-full' : 'w-full min-w-0'
-                    }`}
-                    size="md"
-                    leftSection={menu.icon}
-                    onClick={() => {
-                      setActiveView(menu.id);
-                      setIsMobileNavOpen(false);
-                    }}
-                    styles={{
-                      root: { paddingInline: showLabels ? undefined : 0 },
-                      inner: {
-                        justifyContent: showLabels ? 'flex-start' : 'center',
-                      },
-                      section: {
-                        marginInlineEnd: showLabels ? undefined : 0,
-                      },
-                      label: {
-                        display: showLabels ? undefined : 'none',
-                        flex: showLabels ? 1 : '0 0 auto',
-                        textAlign: 'left',
-                        whiteSpace: 'nowrap',
-                        color: isActive ? undefined : 'var(--mantine-color-text)',
-                      },
-                    }}
-                  >
-                    {showLabels && (
-                      <span className="whitespace-nowrap text-base font-medium">
-                        {menu.label}
-                      </span>
-                    )}
-                  </Button>
-                );
-              })}
-            </div>
+            {MENU_GROUPS.map((groupKey) => {
+              const groupItems = visibleMenus.filter((m) => m.group === groupKey);
+              if (groupItems.length === 0) return null;
+
+              return (
+                <div
+                  key={groupKey}
+                  className="flex w-full min-w-0 flex-col gap-1.5"
+                >
+                  {showLabels && (
+                    <Text
+                      size="xs"
+                      fw={700}
+                      className={`px-2.5 py-1 leading-[1.7] tracking-wide ${activeTheme.textSecondary}`}
+                    >
+                      {MENU_GROUP_LABELS[groupKey]}
+                    </Text>
+                  )}
+
+                  {groupItems.map((menu) => {
+                    const isActive = activeView === menu.id;
+                    return (
+                      <Button
+                        key={menu.id}
+                        type="button"
+                        aria-label={menu.label}
+                        title={!showLabels ? menu.label : undefined}
+                        variant={isActive ? 'filled' : 'subtle'}
+                        color={isActive ? activeTheme.badgeColor : 'gray'}
+                        className="min-h-12 h-auto w-full min-w-0 shrink-0 touch-manipulation active:scale-[0.98]"
+                        size="md"
+                        leftSection={menu.icon}
+                        onClick={() => {
+                          setActiveView(menu.id);
+                          setIsMobileNavOpen(false);
+                        }}
+                        styles={{
+                          root: {
+                            paddingInline: showLabels ? 12 : 0,
+                            paddingBlock: showLabels ? 8 : 10,
+                          },
+                          inner: {
+                            justifyContent: showLabels ? 'flex-start' : 'center',
+                          },
+                          section: {
+                            marginInlineEnd: showLabels ? 10 : 0,
+                          },
+                          label: {
+                            display: showLabels ? 'block' : 'none',
+                            flex: showLabels ? 1 : '0 0 auto',
+                            textAlign: 'left',
+                            overflow: 'visible',
+                            whiteSpace: 'normal',
+                            lineHeight: 1.75,
+                            color: isActive
+                              ? undefined
+                              : 'var(--mantine-color-text)',
+                          },
+                        }}
+                      >
+                        {showLabels && (
+                          <span className="block text-sm font-medium leading-[1.75]">
+                            {menu.label}
+                          </span>
+                        )}
+                      </Button>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -1059,16 +1124,16 @@ export default function App() {
                 <IconUser size={18} />
               </ActionIcon>
               {showLabels && (
-                <div className="flex min-w-0 flex-col truncate">
+                <div className="flex min-w-0 flex-col">
                   <Text
                     size="xs"
-                    className={`truncate font-bold ${activeTheme.textPrimary}`}
+                    className={`font-bold leading-[1.6] ${activeTheme.textPrimary}`}
                   >
                     {user.username || user.name || 'User'}
                   </Text>
                   <Text
                     size="10px"
-                    className="font-semibold tracking-wider text-cyan-400"
+                    className="font-semibold leading-[1.5] tracking-wider text-cyan-400"
                   >
                     {user.role || UserRole.CASHIER}
                   </Text>
@@ -1260,7 +1325,7 @@ export default function App() {
                   City Mart Counter
                 </h2>
               </div>
-              <p className={`m-0 text-sm ${activeTheme.textSecondary}`}>
+              <p className={`m-0 leading-[1.7] text-sm ${activeTheme.textSecondary}`}>
                 Touch-Ready POS Counter စနစ်
               </p>
             </div>
@@ -1272,7 +1337,7 @@ export default function App() {
                 size="xs"
                 fw={700}
                 c="dimmed"
-                className="mb-2 uppercase tracking-wider"
+                className="mb-2 leading-[1.6] uppercase tracking-wider"
               >
                 CUSTOMER LOYALTY (မန်ဘာဖောက်သည်)
               </Text>
@@ -1280,11 +1345,11 @@ export default function App() {
                 <div
                   className={`flex items-center justify-between gap-2 rounded border ${activeTheme.border} ${activeTheme.panel} p-2.5`}
                 >
-                  <div className="flex min-w-0 flex-col truncate pr-2">
+                  <div className="flex min-w-0 flex-col pr-2">
                     <Text
                       size="sm"
                       fw="bold"
-                      className={`truncate ${activeTheme.textPrimary}`}
+                      className={`leading-[1.7] ${activeTheme.textPrimary}`}
                     >
                       {selectedCustomer.name}
                     </Text>
@@ -1308,7 +1373,7 @@ export default function App() {
                   variant="light"
                   color="cyan"
                   size="md"
-                  className="h-11 touch-manipulation active:scale-[0.98]"
+                  className="min-h-11 h-auto touch-manipulation py-2 leading-[1.65] active:scale-[0.98]"
                   onClick={openMemberModal}
                 >
                   🔍 မန်ဘာရှာရန် (F4)
@@ -1317,7 +1382,7 @@ export default function App() {
             </div>
 
             <div
-              className={`flex justify-between text-base ${activeTheme.textSecondary}`}
+              className={`flex justify-between text-base leading-[1.7] ${activeTheme.textSecondary}`}
             >
               <span>စုစုပေါင်း ပစ္စည်းအမျိုးအစား:</span>
               <span className={`font-bold ${activeTheme.textPrimary}`}>
@@ -1344,14 +1409,14 @@ export default function App() {
                 size="xs"
                 fw={700}
                 color="red"
-                className="flex items-center gap-1 tracking-wider"
+                className="flex items-center gap-1 leading-[1.7] tracking-wider"
               >
                 🚨 LOW STOCK NOTIFICATIONS (လက်ကျန်ပြတ်လုနီးပါးစာရင်း)
               </Text>
               {lowStockItems.length === 0 ? (
                 <Text
                   size="xs"
-                  className={`mt-1 italic ${activeTheme.textSecondary}`}
+                  className={`mt-1 italic leading-[1.7] ${activeTheme.textSecondary}`}
                 >
                   ပစ္စည်းလက်ကျန်များအားလုံး စိုပြေအဆင်ပြေနေပါသည်
                 </Text>
@@ -1361,11 +1426,11 @@ export default function App() {
                     key={prod.id}
                     className="flex items-center justify-between rounded-md border border-[#ef444430] bg-[#ef444415] p-2.5"
                   >
-                    <div className="flex max-w-[180px] flex-col truncate">
+                    <div className="flex max-w-[180px] flex-col">
                       <Text
                         size="xs"
                         fw="bold"
-                        className={`truncate ${activeTheme.textPrimary}`}
+                        className={`leading-[1.7] ${activeTheme.textPrimary}`}
                       >
                         {prod.name}
                       </Text>
@@ -1395,7 +1460,7 @@ export default function App() {
               color={activeTheme.badgeColor}
               size="xl"
               radius="md"
-              className="h-14 w-full touch-manipulation text-lg font-bold shadow-lg active:scale-[0.98] xl:h-16 xl:text-xl"
+              className="min-h-14 h-auto w-full touch-manipulation py-3 text-lg font-bold leading-[1.6] shadow-lg active:scale-[0.98] xl:min-h-16 xl:text-xl"
               leftSection={<IconReceipt size={24} />}
               onClick={openCheckoutModal}
               disabled={cartItems.length === 0}
@@ -1457,7 +1522,7 @@ export default function App() {
               size="md"
               variant="light"
               color="teal"
-              className="h-12 touch-manipulation font-bold active:scale-95"
+              className="min-h-12 h-auto touch-manipulation font-bold leading-[1.6] active:scale-95"
               onClick={() => setCashReceived(grandTotal)}
             >
               အတိအကျ
@@ -1467,7 +1532,7 @@ export default function App() {
               size="md"
               variant="light"
               color="gray"
-              className="h-12 touch-manipulation font-bold active:scale-95"
+              className="min-h-12 h-auto touch-manipulation font-bold leading-[1.6] active:scale-95"
               onClick={() => setCashReceived(0)}
             >
               Reset (0)
@@ -1477,7 +1542,7 @@ export default function App() {
               size="md"
               variant="light"
               color="cyan"
-              className="h-12 touch-manipulation font-mono font-bold active:scale-95"
+              className="min-h-12 h-auto touch-manipulation font-mono font-bold active:scale-95"
               onClick={() =>
                 setCashReceived(
                   (prev) => (Number(prev) || 0) + QUICK_CASH_DENOMINATIONS[0],
@@ -1492,7 +1557,7 @@ export default function App() {
                 type="button"
                 size="md"
                 variant="default"
-                className="h-12 touch-manipulation font-mono font-bold active:scale-95"
+                className="min-h-12 h-auto touch-manipulation font-mono font-bold active:scale-95"
                 onClick={() =>
                   setCashReceived((prev) => (Number(prev) || 0) + note)
                 }
@@ -1505,7 +1570,7 @@ export default function App() {
           <div
             className={`mt-1 flex items-center justify-between rounded-md border ${activeTheme.border} ${activeTheme.bg} p-3.5`}
           >
-            <span className={`font-bold ${activeTheme.textSecondary}`}>
+            <span className={`font-bold leading-[1.7] ${activeTheme.textSecondary}`}>
               ပြန်အမ်းငွေ (Change Given):
             </span>
             <span
@@ -1548,7 +1613,7 @@ export default function App() {
               <Text
                 fw={600}
                 size="xs"
-                className="mt-2 w-full text-center text-gray-500"
+                className="mt-2 w-full text-center leading-[1.7] text-gray-500"
               >
                 ကျသင့်ငွေ အတိအကျ - {grandTotal.toLocaleString()} MMK
               </Text>
@@ -1565,7 +1630,7 @@ export default function App() {
             <Text size="xl" className="font-extrabold print:text-black">
               CITY MART SUPERMARKET
             </Text>
-            <div className="mt-4 border-b border-dashed border-gray-600 pb-2 text-left text-xs">
+            <div className="mt-4 border-b border-dashed border-gray-600 pb-2 text-left text-xs leading-[1.8]">
               <div>
                 နေ့ရက် -{' '}
                 {receiptSnapshot?.createdAtLabel ||
@@ -1588,7 +1653,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="mb-2 flex flex-col gap-2 border-b border-dashed border-gray-600 pb-2 text-xs">
+          <div className="mb-2 flex flex-col gap-2 border-b border-dashed border-gray-600 pb-2 text-xs leading-[1.75]">
             <div className="flex justify-between font-bold print:text-black">
               <span className="w-1/2">ပစ္စည်းအမည်</span>
               <span className="w-1/4 text-center">နှုန်း x ရေ</span>
@@ -1610,7 +1675,7 @@ export default function App() {
             ))}
           </div>
 
-          <div className="flex flex-col gap-1 pt-2 text-xs font-bold">
+          <div className="flex flex-col gap-1.5 pt-2 text-xs font-bold leading-[1.75]">
             <div className="flex justify-between print:text-black">
               <span>စုစုပေါင်း ကျသင့်ငွေ (TOTAL):</span>
               <span>
@@ -1636,7 +1701,7 @@ export default function App() {
                 MMK
               </span>
             </div>
-            <div className="mt-4 w-full text-center text-[11px] font-normal italic print:text-black">
+            <div className="mt-4 w-full text-center text-[11px] font-normal italic leading-[1.7] print:text-black">
               --- ဝယ်ယူအားပေးမှုကို အထူးကျေးဇူးတင်ပါသည် ---
             </div>
           </div>
@@ -1646,7 +1711,7 @@ export default function App() {
           <Button
             variant="subtle"
             color="gray"
-            className="h-12 touch-manipulation active:scale-95"
+            className="min-h-12 h-auto touch-manipulation leading-[1.6] active:scale-95"
             onClick={closeCheckoutModal}
             disabled={loading}
           >
@@ -1654,7 +1719,7 @@ export default function App() {
           </Button>
           <Button
             color="orange"
-            className="h-12 touch-manipulation active:scale-95"
+            className="min-h-12 h-auto touch-manipulation leading-[1.6] active:scale-95"
             leftSection={<IconPrinter size={18} />}
             onClick={handlePrintPdfSlip}
             disabled={cartItems.length === 0 && !receiptSnapshot?.items.length}
@@ -1663,7 +1728,7 @@ export default function App() {
           </Button>
           <Button
             color="teal"
-            className="h-12 touch-manipulation font-bold active:scale-95"
+            className="min-h-12 h-auto touch-manipulation font-bold leading-[1.6] active:scale-95"
             leftSection={<IconPrinter size={18} />}
             onClick={handleFinalCheckout}
             loading={loading}
@@ -1679,7 +1744,7 @@ export default function App() {
         opened={memberModalOpened}
         onClose={closeMemberModal}
         title={
-          <Text fw={700} size="md">
+          <Text fw={700} size="md" className="leading-[1.7]">
             ဖောက်သည်မန်ဘာ ရှာဖွေရန်
           </Text>
         }
@@ -1712,14 +1777,14 @@ export default function App() {
             <Button
               variant="subtle"
               color="gray"
-              className="h-11 touch-manipulation active:scale-95"
+              className="min-h-11 h-auto touch-manipulation leading-[1.6] active:scale-95"
               onClick={closeMemberModal}
             >
               ပယ်ဖျက်မည်
             </Button>
             <Button
               color="teal"
-              className="h-11 touch-manipulation font-bold active:scale-95"
+              className="min-h-11 h-auto touch-manipulation font-bold leading-[1.6] active:scale-95"
               onClick={handleMemberSearch}
             >
               ရှာဖွေမည်
