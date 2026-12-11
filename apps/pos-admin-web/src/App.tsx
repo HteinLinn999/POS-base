@@ -203,7 +203,7 @@ const NAV_MENUS: INavMenuConfig[] = [
   },
   {
     id: 'inventory',
-    label: 'ကုန်ပစ္စည်းအသစ် ထည့်ရန်',
+    label: 'ကုန်ပစ္စည်းစာရင်း',
     group: 'INVENTORY',
     icon: <IconBox size={20} />,
     roles: [

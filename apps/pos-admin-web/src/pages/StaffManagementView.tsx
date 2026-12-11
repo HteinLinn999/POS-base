@@ -289,9 +289,10 @@ export const StaffManagementView: React.FC = () => {
         </div>
       </form>
 
-      <div className="overflow-x-auto rounded border">
+      <div style={{ maxHeight: 'calc(100vh - 300px)' }}
+        className=" overflow-auto rounded border">
         <table className="min-w-full text-left text-sm">
-          <thead className="border-b bg-gray-50">
+          <thead className="sticky top-0 z-10 border-b bg-gray-50">
             <tr>
               <th className="px-4 py-2">Username</th>
               <th className="px-4 py-2">Email</th>
